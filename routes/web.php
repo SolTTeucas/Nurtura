@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -40,3 +39,19 @@ Route::get('/expenses/{id}/edit', function ($id) {
 Route::get('/harvests', function () {
     return view('harvests.index');
 })->name('harvests.index');
+
+// AUTH (backend)
+require __DIR__.'/auth.php';
+
+// FARMS (backend)
+require __DIR__.'/farms.php';
+
+require __DIR__.'/expenses.php';
+
+require __DIR__.'/harvests.php';
+
+require __DIR__.'/activities.php';
+
+require __DIR__.'/cycles.php';
+
+require __DIR__.'/dashboard.php';
