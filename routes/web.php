@@ -53,3 +53,5 @@ require __DIR__.'/harvests.php';
 require __DIR__.'/activities.php';
 
 require __DIR__.'/cycles.php';
+
+require __DIR__.'/dashboard.php';
