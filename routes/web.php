@@ -51,3 +51,5 @@ require __DIR__.'/expenses.php';
 require __DIR__.'/harvests.php';
 
 require __DIR__.'/activities.php';
+
+require __DIR__.'/cycles.php';
