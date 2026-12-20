@@ -23,10 +23,20 @@ Route::get('/farms/{id}', function ($id) {
     return view('farms.show', ['farmId' => $id]);
 })->name('farms.show');
 
+// EXPENSES
 Route::get('/expenses', function () {
-    return view('dashboard.index');
+    return view('expenses.index');
 })->name('expenses.index');
 
+Route::get('/expenses/create', function () {
+    return view('expenses.create');
+})->name('expenses.create');
+
+Route::get('/expenses/{id}/edit', function ($id) {
+    return view('expenses.create', ['expenseId' => $id]);
+})->name('expenses.edit');
+
+// HARVESTS
 Route::get('/harvests', function () {
-    return view('dashboard.index');
+    return view('harvests.index');
 })->name('harvests.index');
