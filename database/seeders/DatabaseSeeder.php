@@ -43,17 +43,15 @@ class DatabaseSeeder extends Seeder
             'planting_end_date' => '2026-11-12',
             'status' => 'active',
         ]);
-        $a1->fertilizers()->createMany([
-            ['name' => 'Urea', 'quantity' => 100, 'unit' => 'kg', 'notes' => 'Pemupukan awal'],
-            ['name' => 'NPK Phonska', 'quantity' => 150, 'unit' => 'kg', 'notes' => null],
-        ]);
-        $a1->pesticides()->createMany([
-            ['name' => 'Insektisida Regent', 'quantity' => 2, 'unit' => 'liter', 'notes' => 'Wereng'],
+        $a1->inputs()->createMany([
+            ['input_type' => 'fertilizer', 'name' => 'Urea', 'quantity' => 100, 'unit' => 'kg', 'notes' => 'Pemupukan awal'],
+            ['input_type' => 'fertilizer', 'name' => 'NPK Phonska', 'quantity' => 150, 'unit' => 'kg', 'notes' => null],
+            ['input_type' => 'pesticide', 'name' => 'Insektisida Regent', 'quantity' => 2, 'unit' => 'liter', 'notes' => 'Wereng'],
         ]);
         $a1->expenses()->createMany([
-            ['category' => 'Benih', 'expense_date' => '2026-10-28', 'item_name' => 'Benih Inpari 32', 'quantity' => 50, 'unit' => 'kg', 'unit_price' => 15000],
-            ['category' => 'Pupuk', 'expense_date' => '2026-11-05', 'item_name' => 'Urea', 'quantity' => 100, 'unit' => 'kg', 'unit_price' => 2500],
-            ['category' => 'Tenaga Kerja', 'expense_date' => '2026-11-02', 'item_name' => 'Buruh tanam', 'quantity' => 10, 'unit' => 'orang', 'unit_price' => 100000],
+            ['category' => 'Benih', 'expense_date' => '2026-10-28', 'description' => 'Benih Inpari 32', 'quantity' => 50, 'unit' => 'kg', 'unit_price' => 15000],
+            ['category' => 'Pupuk', 'expense_date' => '2026-11-05', 'description' => 'Urea', 'quantity' => 100, 'unit' => 'kg', 'unit_price' => 2500],
+            ['category' => 'Tenaga Kerja', 'expense_date' => '2026-11-02', 'description' => 'Buruh tanam', 'quantity' => 10, 'unit' => 'orang', 'unit_price' => 100000],
         ]);
 
         // ===== Lahan B - Cikembar: 1 siklus aktif (cabai) =====
@@ -74,11 +72,13 @@ class DatabaseSeeder extends Seeder
             'planting_end_date' => '2026-12-01',
             'status' => 'active',
         ]);
-        $b1->fertilizers()->create(['name' => 'Pupuk Kandang', 'quantity' => 20, 'unit' => 'sak', 'notes' => null]);
-        $b1->pesticides()->create(['name' => 'Fungisida Antracol', 'quantity' => 1, 'unit' => 'kg', 'notes' => 'Cegah busuk']);
+        $b1->inputs()->createMany([
+            ['input_type' => 'fertilizer', 'name' => 'Pupuk Kandang', 'quantity' => 20, 'unit' => 'sak', 'notes' => null],
+            ['input_type' => 'pesticide', 'name' => 'Fungisida Antracol', 'quantity' => 1, 'unit' => 'kg', 'notes' => 'Cegah busuk'],
+        ]);
         $b1->expenses()->createMany([
-            ['category' => 'Benih', 'expense_date' => '2026-11-15', 'item_name' => 'Bibit cabai', 'quantity' => 2000, 'unit' => 'buah', 'unit_price' => 500],
-            ['category' => 'Irigasi', 'expense_date' => '2026-12-03', 'item_name' => 'Bensin pompa', 'quantity' => 20, 'unit' => 'liter', 'unit_price' => 10000],
+            ['category' => 'Benih', 'expense_date' => '2026-11-15', 'description' => 'Bibit cabai', 'quantity' => 2000, 'unit' => 'buah', 'unit_price' => 500],
+            ['category' => 'Irigasi', 'expense_date' => '2026-12-03', 'description' => 'Bensin pompa', 'quantity' => 20, 'unit' => 'liter', 'unit_price' => 10000],
         ]);
 
         // ===== Lahan C - Babakan Pari: siklus belum dimulai =====

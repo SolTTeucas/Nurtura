@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Expense extends Model
 {
     protected $fillable = [
-        'planting_cycle_id', 'category', 'expense_date', 'item_name',
-        'quantity', 'unit', 'unit_price', 'receipt', 'notes',
+        'planting_cycle_id', 'category', 'expense_date', 'description',
+        'quantity', 'unit', 'unit_price', 'amount', 'currency',
+        'receipt_path', 'notes',
     ];
 
     protected function casts(): array
@@ -17,13 +18,17 @@ class Expense extends Model
         return ['expense_date' => 'date'];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Expense $e) {
+            if ($e->quantity !== null && $e->unit_price !== null) {
+                $e->amount = $e->quantity * $e->unit_price;
+            }
+        });
+    }
+
     public function plantingCycle(): BelongsTo
     {
         return $this->belongsTo(PlantingCycle::class);
-    }
-
-    public function getTotalAttribute(): float
-    {
-        return (float) $this->quantity * (float) $this->unit_price;
     }
 }

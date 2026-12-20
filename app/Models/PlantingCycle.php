@@ -27,14 +27,19 @@ class PlantingCycle extends Model
         return $this->belongsTo(Farm::class);
     }
 
+    public function inputs(): HasMany
+    {
+        return $this->hasMany(CycleInput::class);
+    }
+
     public function fertilizers(): HasMany
     {
-        return $this->hasMany(CycleFertilizer::class);
+        return $this->inputs()->where('input_type', 'fertilizer');
     }
 
     public function pesticides(): HasMany
     {
-        return $this->hasMany(CyclePesticide::class);
+        return $this->inputs()->where('input_type', 'pesticide');
     }
 
     public function expenses(): HasMany
@@ -42,9 +47,14 @@ class PlantingCycle extends Model
         return $this->hasMany(Expense::class);
     }
 
-    // Total biaya siklus = jumlah (quantity x unit_price) semua pengeluaran
+    public function harvestSchedules(): HasMany
+    {
+        return $this->hasMany(HarvestSchedule::class);
+    }
+
+    // Total biaya siklus = jumlah kolom amount semua pengeluaran
     public function getTotalExpensesAttribute(): float
     {
-        return (float) $this->expenses->sum(fn ($e) => $e->quantity * $e->unit_price);
+        return (float) $this->expenses()->sum('amount');
     }
 }
