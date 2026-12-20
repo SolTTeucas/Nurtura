@@ -45,3 +45,5 @@ require __DIR__.'/auth.php';
 
 // FARMS (backend)
 require __DIR__.'/farms.php';
+
+require __DIR__.'/expenses.php';
