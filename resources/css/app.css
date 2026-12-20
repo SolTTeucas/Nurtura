@@ -1,0 +1,1499 @@
+
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+/* =================================
+   NURTURA DESIGN TOKENS
+================================= */
+
+:root {
+    --nurtura-primary: #5caf50;
+    --nurtura-primary-dark: #438d3b;
+    --nurtura-primary-soft: #e6f2e3;
+
+    --nurtura-background: #edf4eb;
+    --nurtura-surface: #ffffff;
+    --nurtura-sidebar: #e5eee2;
+
+    --nurtura-text: #252b25;
+    --nurtura-muted: #7c887b;
+    --nurtura-border: #e3eae0;
+
+    --nurtura-danger: #e87575;
+    --nurtura-warning: #e8b95e;
+
+    --nurtura-radius: 12px;
+    --nurtura-radius-sm: 8px;
+    
+        --farm-light-green: #DAF0B1;
+    --farm-variety-bg: #E6F5E3;
+    --farm-text-green: #436143;
+    --farm-status-green: #5CAF50;
+}
+
+/* =================================
+   BASE
+================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--nurtura-background);
+    color: var(--nurtura-text);
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* =================================
+   APPLICATION SHELL
+================================= */
+
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 220px;
+    min-height: 100vh;
+    padding: 22px 12px;
+    background: var(--nurtura-sidebar);
+    border-right: 1px solid var(--nurtura-border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    padding: 4px 12px 28px;
+}
+
+.sidebar-brand h4 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+}
+
+.sidebar-label {
+    padding: 0 12px;
+    margin: 0 0 10px;
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+}
+
+.sidebar-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: var(--nurtura-radius-sm);
+    color: #536052;
+    font-size: 12px;
+    font-weight: 500;
+    transition: 0.2s ease;
+}
+
+.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--nurtura-text);
+}
+
+.sidebar-link.active {
+    background: var(--nurtura-primary);
+    color: white;
+    font-weight: 600;
+}
+
+.sidebar-icon {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 12px;
+    border-top: 1px solid var(--nurtura-border);
+    color: var(--nurtura-muted);
+    font-size: 11px;
+}
+
+/* =================================
+   MAIN CONTENT
+================================= */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 28px 32px;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.page-title {
+    margin: 0 0 5px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.page-description {
+    margin: 0;
+    color: var(--nurtura-muted);
+    font-size: 12px;
+}
+
+/* =================================
+   SHARED COMPONENTS
+================================= */
+
+.nurtura-card {
+    padding: 18px;
+    background: var(--nurtura-surface);
+    border: 1px solid var(--nurtura-border);
+    border-radius: var(--nurtura-radius);
+}
+
+.summary-card {
+    height: 100%;
+}
+
+.summary-label {
+    color: var(--nurtura-muted);
+    font-size: 11px;
+    margin-bottom: 10px;
+}
+
+.summary-value {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+}
+
+.summary-note {
+    margin-top: 5px;
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.btn-nurtura {
+    background: var(--nurtura-primary);
+    color: white;
+    border: 1px solid var(--nurtura-primary);
+    border-radius: 7px;
+    padding: 9px 15px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.btn-nurtura:hover {
+    background: var(--nurtura-primary-dark);
+    border-color: var(--nurtura-primary-dark);
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 64px;
+        padding: 18px 8px;
+    }
+
+    .sidebar-brand h4,
+    .sidebar-label,
+    .sidebar-link span,
+    .sidebar-footer {
+        display: none;
+    }
+
+    .sidebar-brand {
+        min-height: 35px;
+        padding: 0;
+    }
+
+    .sidebar-link {
+        justify-content: center;
+        padding: 12px 8px;
+    }
+
+    .main-content {
+        padding: 20px 14px;
+    }
+}
+
+
+
+
+
+/* =================================
+   FARM CARDS
+================================= */
+
+.farm-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.farm-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(39, 75, 39, 0.07);
+}
+
+/* Farm Heading */
+
+.farm-card-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.farm-name {
+    margin: 0 0 3px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.35px;
+    color: var(--nurtura-text);
+    line-height: 1.25;
+}
+
+.farm-location {
+    margin: 0;
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+/* Status Pill */
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.status-pill.status-active {
+    background: #5CAF50;
+    color: #ffffff;
+}
+
+.status-pill.status-inactive {
+    background: #E5E7E5;
+    color: #687268;
+}
+
+/* Farm Image */
+
+.farm-image {
+    position: relative;
+    height: 115px;
+    overflow: hidden;
+    border-radius: 8px;
+    background:
+        linear-gradient(
+            0deg,
+            rgba(25, 55, 25, 0.28),
+            rgba(25, 55, 25, 0.02)
+        ),
+        linear-gradient(135deg, #c6dcb8, #e5eedb);
+}
+
+/* Area and Soil Badges */
+
+.farm-land-details {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.farm-land-details span {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #436143;
+    font-size: 9px;
+    font-weight: 500;
+}
+
+/* Crop and Variety */
+
+.farm-crop-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.farm-crop-info > strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--nurtura-text);
+}
+
+.farm-variety-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #E6F5E3;
+    color: #436143;
+    font-size: 9px;
+    font-weight: 500;
+}
+
+/* Planting Period */
+
+.farm-period-card {
+    padding: 9px 10px;
+    border: none;
+    border-radius: 8px;
+    background: #DAF0B1;
+    color: #436143;
+}
+
+.farm-period-card > div:first-child {
+    margin-bottom: 5px !important;
+}
+
+.farm-period-card > div:first-child strong {
+    font-size: 10px;
+    color: #436143;
+}
+
+.period-percentage {
+    color: #436143;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.period-empty {
+    color: #436143;
+    font-size: 9px;
+}
+
+.period-date {
+    margin-bottom: 7px;
+    color: #436143;
+    font-size: 9px;
+}
+
+.period-progress {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(67, 97, 67, 0.18);
+}
+
+.period-progress .progress-bar {
+    border-radius: 20px;
+    background: #436143;
+}
+
+/* Expense and Estimated Yield */
+
+.farm-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+}
+
+.farm-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px;
+    border-radius: 7px;
+    background: #DAF0B1;
+}
+
+.farm-metric span {
+    color: #436143;
+    font-size: 9px;
+}
+
+.farm-metric strong {
+    color: #436143;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* Card Action */
+
+.farm-card-actions {
+    margin-top: auto;
+}
+
+.farm-card-actions .btn-nurtura {
+    padding: 7px 12px;
+    font-size: 11px;
+}
+
+/* =========================================
+   ADD NEW FARM — PAGE LAYOUT
+========================================= */
+
+.farm-create-page {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-bottom: 35px;
+}
+
+.farm-create-heading {
+    margin-bottom: 24px;
+}
+
+.farm-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--nurtura-muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    transition: color 0.2s ease;
+}
+
+.farm-back-link:hover {
+    color: var(--nurtura-primary-dark);
+}
+
+.farm-create-heading h1 {
+    color: var(--nurtura-text);
+    font-size: 27px;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+    margin: 0 0 7px;
+}
+
+.farm-create-heading p {
+    color: var(--nurtura-muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+/* =========================================
+   WIZARD CONTAINER
+========================================= */
+
+.farm-wizard {
+    background: var(--nurtura-surface);
+    border: 1px solid var(--nurtura-border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 5px 22px rgba(45, 75, 42, 0.035);
+}
+
+/* =========================================
+   STEP INDICATOR
+========================================= */
+
+.farm-wizard-steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 4px 30px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--nurtura-border);
+}
+
+.wizard-step {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    opacity: 0.55;
+    transition: opacity 0.2s ease;
+}
+
+.wizard-step.active,
+.wizard-step.completed {
+    opacity: 1;
+}
+
+.wizard-step-number {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #edf1eb;
+    color: #7c887b;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.wizard-step.active .wizard-step-number,
+.wizard-step.completed .wizard-step-number {
+    background: var(--nurtura-primary);
+    color: white;
+}
+
+.wizard-step-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.wizard-step-copy strong {
+    color: var(--nurtura-text);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.wizard-step-copy span {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.wizard-step-line {
+    height: 2px;
+    flex: 1;
+    min-width: 15px;
+    max-width: 90px;
+    background: var(--nurtura-border);
+}
+
+/* =========================================
+   FORM PANELS
+========================================= */
+
+.wizard-panel {
+    display: none;
+    animation: wizardFadeIn 0.25s ease;
+}
+
+.wizard-panel.active {
+    display: block;
+}
+
+@keyframes wizardFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.wizard-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 27px;
+}
+
+.wizard-heading-icon {
+    width: 43px;
+    height: 43px;
+    min-width: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--nurtura-primary-soft);
+    color: var(--nurtura-primary-dark);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.wizard-panel-heading h2 {
+    color: var(--nurtura-text);
+    font-size: 18px;
+    font-weight: 750;
+    margin: 0 0 5px;
+}
+
+.wizard-panel-heading p {
+    color: var(--nurtura-muted);
+    font-size: 12px;
+    margin: 0;
+}
+
+/* =========================================
+   FORM GRID AND INPUTS
+========================================= */
+
+.wizard-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 21px 20px;
+}
+
+.wizard-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.wizard-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.wizard-field label {
+    color: var(--nurtura-text);
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.wizard-field label > span:not(.optional-label) {
+    color: #df7770;
+}
+
+.wizard-field .optional-label {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    font-weight: 500;
+    margin-left: 5px;
+}
+
+.wizard-field input:not([type="file"]),
+.wizard-field select,
+.wizard-field textarea {
+    width: 100%;
+    min-height: 43px;
+    padding: 11px 13px;
+    border: 1px solid #dfe7dc;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--nurtura-text);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wizard-field textarea {
+    min-height: 105px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.wizard-field input::placeholder,
+.wizard-field textarea::placeholder {
+    color: #a5afa3;
+}
+
+.wizard-field input:focus,
+.wizard-field select:focus,
+.wizard-field textarea:focus {
+    border-color: var(--nurtura-primary);
+    box-shadow: 0 0 0 3px rgba(92, 175, 80, 0.12);
+}
+
+.wizard-field small {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    margin-top: 7px;
+    line-height: 1.5;
+}
+
+.input-with-unit {
+    position: relative;
+}
+
+.input-with-unit input {
+    padding-right: 85px !important;
+}
+
+.input-with-unit span {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    pointer-events: none;
+}
+
+/* =========================================
+   PHOTO UPLOAD
+========================================= */
+
+.farm-upload-area {
+    min-height: 155px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    border: 1.5px dashed #b9cbb5;
+    border-radius: 11px;
+    background: #f8fbf7;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.farm-upload-area:hover,
+.farm-upload-area.dragging {
+    border-color: var(--nurtura-primary);
+    background: #f0f8ee;
+}
+
+.farm-upload-area input[type="file"] {
+    display: none;
+}
+
+.farm-upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+}
+
+.farm-upload-placeholder[hidden] {
+    display: none;
+}
+
+.upload-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--nurtura-primary-soft);
+    color: var(--nurtura-primary-dark);
+    font-size: 23px;
+}
+
+.farm-upload-placeholder strong {
+    color: var(--nurtura-text);
+    font-size: 12px;
+}
+
+.farm-upload-placeholder span {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.farm-upload-placeholder small {
+    margin-top: 0;
+    font-size: 9px;
+}
+
+.farm-upload-preview {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+}
+
+.farm-upload-preview.visible {
+    display: flex;
+}
+
+.farm-upload-preview img {
+    width: 100px;
+    height: 78px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.farm-upload-file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.farm-upload-file-info strong {
+    color: var(--nurtura-text);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.farm-upload-file-info span {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.farm-upload-file-info .farm-change-photo {
+    color: var(--nurtura-primary-dark);
+    font-weight: 700;
+}
+
+/* =========================================
+   INFORMATION TIP
+========================================= */
+
+.wizard-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 15px;
+    margin-top: 24px;
+    background: #f2f7ef;
+    border-radius: 9px;
+}
+
+.wizard-tip-icon {
+    width: 19px;
+    height: 19px;
+    min-width: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dcebd7;
+    color: var(--nurtura-primary-dark);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.wizard-tip p {
+    color: #62745f;
+    font-size: 11px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* =========================================
+   REVIEW PANEL
+========================================= */
+
+.farm-review-card {
+    border: 1px solid var(--nurtura-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.farm-review-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--nurtura-border);
+}
+
+.farm-review-section:last-child {
+    border-bottom: 0;
+}
+
+.farm-review-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.farm-review-heading h3 {
+    color: var(--nurtura-text);
+    font-size: 13px;
+    font-weight: 750;
+    margin: 0;
+}
+
+.review-edit-button {
+    border: 0;
+    background: transparent;
+    color: var(--nurtura-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.review-edit-button:hover {
+    text-decoration: underline;
+}
+
+.farm-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px 22px;
+}
+
+.farm-review-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.farm-review-grid .review-full {
+    grid-column: 1 / -1;
+}
+
+.farm-review-grid span {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.farm-review-grid strong {
+    color: var(--nurtura-text);
+    font-size: 12px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.farm-review-photo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 17px;
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.farm-review-photo[hidden] {
+    display: none;
+}
+
+.farm-review-photo img {
+    width: 90px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+/* =========================================
+   WIZARD FOOTER / BUTTONS
+========================================= */
+
+.wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding-top: 23px;
+    margin-top: 28px;
+    border-top: 1px solid var(--nurtura-border);
+}
+
+.wizard-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+}
+
+.wizard-step-counter {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+}
+
+.wizard-btn-back,
+.wizard-btn-next {
+    min-height: 40px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.wizard-btn-back {
+    border: 1px solid var(--nurtura-border);
+    background: white;
+    color: var(--nurtura-text);
+}
+
+.wizard-btn-back:hover {
+    background: #f5f8f3;
+    border-color: #cbd8c7;
+}
+
+.wizard-btn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wizard-btn-next[hidden],
+.wizard-btn-back[hidden] {
+    display: none !important;
+}
+
+/* =========================================
+   FRONTEND CONFIRMATION TOAST
+========================================= */
+
+.farm-toast {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: min(340px, calc(100vw - 40px));
+    padding: 16px 18px;
+    border: 1px solid #d7e7d2;
+    border-left: 4px solid var(--nurtura-primary);
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 8px 30px rgba(35, 65, 32, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: all 0.25s ease;
+}
+
+.farm-toast.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.farm-toast strong {
+    color: var(--nurtura-text);
+    font-size: 12px;
+}
+
+.farm-toast span {
+    color: var(--nurtura-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .farm-wizard {
+        padding: 20px;
+    }
+
+    .farm-wizard-steps {
+        gap: 7px;
+    }
+
+    .wizard-step {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .wizard-step-copy span {
+        display: none;
+    }
+
+    .wizard-step-copy strong {
+        font-size: 10px;
+        white-space: normal;
+    }
+
+    .wizard-step-line {
+        align-self: flex-start;
+        margin-top: 17px;
+    }
+
+    .wizard-form-grid {
+        grid-template-columns: 1fr;
+        gap: 17px;
+    }
+
+    .wizard-field.full-width {
+        grid-column: auto;
+    }
+
+    .farm-review-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .farm-review-grid .review-full {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .farm-create-heading h1 {
+        font-size: 22px;
+    }
+
+    .farm-wizard {
+        padding: 15px;
+    }
+
+    .wizard-panel-heading {
+        align-items: flex-start;
+    }
+
+    .wizard-panel-heading h2 {
+        font-size: 16px;
+    }
+
+    .wizard-step-number {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+    }
+
+    .wizard-step-line {
+        margin-top: 14px;
+    }
+
+    .wizard-footer {
+        align-items: flex-start;
+    }
+
+    .wizard-footer-right {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 9px;
+    }
+
+    .wizard-step-counter {
+        width: 100%;
+        text-align: right;
+    }
+
+    .wizard-btn-back,
+    .wizard-btn-next {
+        padding: 9px 12px;
+    }
+}
+
+/* =========================================
+   FARM WIZARD REFINEMENTS
+========================================= */
+
+/* More prominent top step indicators */
+.wizard-step-number {
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.wizard-step-copy strong {
+    font-size: 13px;
+}
+
+.wizard-step-copy span {
+    font-size: 10px;
+}
+
+/* Land area and unit selector */
+.land-area-input {
+    display: flex;
+    width: 100%;
+    border: 1px solid #dfe7dc;
+    border-radius: 8px;
+    overflow: hidden;
+    background: white;
+}
+
+.land-area-input:focus-within {
+    border-color: var(--nurtura-primary);
+    box-shadow: 0 0 0 3px rgba(92, 175, 80, 0.12);
+}
+
+.land-area-input input {
+    flex: 1;
+    min-width: 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+.land-area-input select {
+    width: 85px;
+    min-height: 43px;
+    border: 0 !important;
+    border-left: 1px solid #e3eae0 !important;
+    border-radius: 0 !important;
+    background: #f5f9f3;
+    color: var(--nurtura-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Requirement sections */
+.requirement-section,
+.schedule-section {
+    margin-top: 25px;
+    padding: 18px;
+    background: #f8fbf7;
+    border: 1px solid var(--nurtura-border);
+    border-radius: 11px;
+}
+
+.requirement-heading,
+.schedule-section-heading {
+    margin-bottom: 17px;
+}
+
+.requirement-heading h3,
+.schedule-section-heading h3 {
+    color: var(--nurtura-text);
+    font-size: 13px;
+    font-weight: 750;
+    margin: 0 0 5px;
+}
+
+.requirement-heading p,
+.schedule-section-heading p {
+    color: var(--nurtura-muted);
+    font-size: 10px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Fertilizer and pesticide rows */
+.requirement-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+    border: 1px solid #e3eae0;
+    border-radius: 9px;
+}
+
+.requirement-row-number,
+.harvest-number {
+    width: 25px;
+    height: 25px;
+    min-width: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    border-radius: 50%;
+    background: var(--nurtura-primary);
+    color: white;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.requirement-row-fields {
+    display: grid;
+    grid-template-columns: 1.5fr 0.75fr 0.85fr 1.3fr;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+}
+
+.requirement-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.requirement-field label {
+    color: var(--nurtura-muted);
+    font-size: 9px;
+    font-weight: 650;
+    margin-bottom: 5px;
+}
+
+.requirement-field input,
+.requirement-field select {
+    width: 100%;
+    min-width: 0;
+    height: 35px;
+    padding: 7px 8px;
+    border: 1px solid #e0e8dd;
+    border-radius: 6px;
+    background: white;
+    color: var(--nurtura-text);
+    font-size: 10px;
+    outline: none;
+}
+
+.requirement-field input:focus,
+.requirement-field select:focus {
+    border-color: var(--nurtura-primary);
+    box-shadow: 0 0 0 2px rgba(92, 175, 80, 0.1);
+}
+
+.remove-requirement-row,
+.remove-harvest-row {
+    width: 27px;
+    height: 27px;
+    min-width: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: #f9eaea;
+    color: #c76b6b;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.remove-requirement-row:disabled,
+.remove-harvest-row:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+}
+
+.add-requirement-button,
+.add-harvest-button {
+    width: 100%;
+    min-height: 34px;
+    border: 1px solid #c9dfc3;
+    border-radius: 7px;
+    background: #edf6e9;
+    color: var(--nurtura-primary-dark);
+    font-size: 10px;
+    font-weight: 750;
+    transition: background 0.2s ease;
+}
+
+.add-requirement-button:hover,
+.add-harvest-button:hover {
+    background: #e1f0dc;
+}
+
+.crop-notes-field {
+    margin-top: 22px;
+}
+
+/* Schedule sections */
+.harvest-section {
+    margin-top: 20px;
+}
+
+.harvest-row {
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid #e1e9dd;
+    border-radius: 9px;
+    background: white;
+}
+
+.harvest-row-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 15px;
+}
+
+.harvest-row-header strong {
+    flex: 1;
+    color: var(--nurtura-text);
+    font-size: 11px;
+}
+
+.harvest-row-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+/* Review repeatable data */
+.review-repeatable-group {
+    margin-top: 18px;
+}
+
+.review-repeatable-group h4 {
+    color: var(--nurtura-text);
+    font-size: 11px;
+    font-weight: 750;
+    margin-bottom: 10px;
+}
+
+.review-repeatable-item {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #f6f9f4;
+}
+
+.review-repeatable-item > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.review-repeatable-item span {
+    color: var(--nurtura-muted);
+    font-size: 9px;
+}
+
+.review-repeatable-item strong {
+    color: var(--nurtura-text);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .requirement-row-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .requirement-row {
+        align-items: flex-start;
+    }
+
+    .requirement-row-number {
+        margin-top: 22px;
+    }
+}
+
+@media (max-width: 600px) {
+    .requirement-section,
+    .schedule-section {
+        padding: 12px;
+    }
+
+    .requirement-row-fields,
+    .harvest-row-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .requirement-row {
+        gap: 7px;
+    }
+
+    .requirement-row-number {
+        margin-top: 22px;
+    }
+
+    .review-repeatable-item {
+        grid-template-columns: 1fr;
+    }
+}
