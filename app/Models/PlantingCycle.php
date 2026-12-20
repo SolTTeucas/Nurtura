@@ -52,6 +52,16 @@ class PlantingCycle extends Model
         return $this->hasMany(HarvestSchedule::class);
     }
 
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
+    public function harvests(): HasMany
+    {
+        return $this->hasMany(Harvest::class);
+    }
+
     // Total biaya siklus = jumlah kolom amount semua pengeluaran
     public function getTotalExpensesAttribute(): float
     {
