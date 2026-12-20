@@ -42,3 +42,6 @@ Route::get('/harvests', function () {
 
 // AUTH (backend)
 require __DIR__.'/auth.php';
+
+// FARMS (backend)
+require __DIR__.'/farms.php';
