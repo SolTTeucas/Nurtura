@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
         // ===== Lahan A - Sukamaju: 1 siklus selesai + 1 siklus aktif =====
         $a = Farm::create([
             'user_id' => $user->id,
-            'farm_name' => 'Lahan A',
+            'name' => 'Lahan A',
             'location' => 'Sukamaju',
             'land_area' => 2.5,
             'land_area_unit' => 'ha',
@@ -59,7 +59,7 @@ class DatabaseSeeder extends Seeder
         // ===== Lahan B - Cikembar: 1 siklus aktif (cabai) =====
         $b = Farm::create([
             'user_id' => $user->id,
-            'farm_name' => 'Lahan B',
+            'name' => 'Lahan B',
             'location' => 'Cikembar',
             'land_area' => 1.2,
             'land_area_unit' => 'ha',
@@ -84,7 +84,7 @@ class DatabaseSeeder extends Seeder
         // ===== Lahan C - Babakan Pari: siklus belum dimulai =====
         $c = Farm::create([
             'user_id' => $user->id,
-            'farm_name' => 'Lahan C',
+            'name' => 'Lahan C',
             'location' => 'Babakan Pari',
             'land_area' => 3000,
             'land_area_unit' => 'm2',

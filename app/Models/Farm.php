@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Farm extends Model
 {
     protected $fillable = [
-        'user_id', 'farm_name', 'location', 'land_area', 'land_area_unit',
-        'soil_type', 'irrigation_type', 'photo', 'notes',
+        'user_id', 'name', 'location', 'land_area', 'land_area_unit',
+        'soil_type', 'irrigation_type', 'photo_path', 'notes',
     ];
 
     protected function casts(): array

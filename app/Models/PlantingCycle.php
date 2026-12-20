@@ -10,11 +10,10 @@ class PlantingCycle extends Model
 {
     protected $fillable = [
         'farm_id', 'crop_name', 'crop_variety', 'planting_date',
-        'planting_end_date', 'actual_end_date', 'status',
+        'planting_end_date', 'actual_end_date', 'status', 'notes',
     ];
 
     protected function casts(): array
-
     {
         return [
             'planting_date' => 'date',
@@ -31,7 +30,6 @@ class PlantingCycle extends Model
     public function fertilizers(): HasMany
     {
         return $this->hasMany(CycleFertilizer::class);
-
     }
 
     public function pesticides(): HasMany
@@ -48,6 +46,5 @@ class PlantingCycle extends Model
     public function getTotalExpensesAttribute(): float
     {
         return (float) $this->expenses->sum(fn ($e) => $e->quantity * $e->unit_price);
-
     }
 }
