@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FarmController;
+use App\Http\Controllers\HarvestPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,9 +38,8 @@ Route::middleware('auth')->group(function () {
         ->name('expenses.edit');
 
     // HARVEST PAGE
-    Route::get('/harvests', function () {
-        return view('harvest.index');
-    })->name('harvests.index');
+    Route::get('/harvests', [HarvestPageController::class, 'index'])
+        ->name('harvests.index');
 
 });
 
