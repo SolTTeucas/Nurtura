@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Pencatatan Pengeluaran - Nurtura')
@@ -15,16 +14,83 @@
             <p>Catat biaya produksi untuk setiap lahan dan siklus tanam.</p>
         </div>
 
-        {{-- <span class="expense-form-status">● Formulir Baru</span> --}}
         <span class="expense-form-status">
             <span class="expense-status-dot"></span>
             Kalkulasi Otomatis Disinkronisasi
         </span>
     </div>
 
-    <form id="expenseCreateForm" enctype="multipart/form-data">
+    <form
+        id="expenseCreateForm"
+        action="{{ url('/backend/expenses') }}"
+        method="POST"
+        enctype="multipart/form-data"
+    >
 
         @csrf
+
+        @if($errors->any())
+            <div class="alert alert-danger mb-3">
+                <strong>Pengeluaran belum berhasil disimpan.</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- SHARED PLANTING CYCLE --}}
+        <section class="expense-entry-card">
+            <div class="expense-entry-header">
+                <div class="expense-entry-title">
+                    <span class="expense-entry-number">1</span>
+                    <div>
+                        <h3>Lahan / Siklus Tanam</h3>
+                        <p>Pilih siklus tanam yang akan digunakan untuk seluruh entri pengeluaran.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="expense-entry-grid">
+                <div class="expense-field expense-field-full">
+                    <label for="plantingCycleSelect">
+                        Lahan / Siklus Tanam <span>*</span>
+                    </label>
+
+                    <select
+                        name="planting_cycle_id"
+                        id="plantingCycleSelect"
+                        required
+                    >
+                        <option value="" disabled selected>
+                            Pilih lahan dan siklus tanam
+                        </option>
+
+                        @forelse($plantingCycles as $cycle)
+                            <option value="{{ $cycle->id }}">
+                                {{ $cycle->farm?->name ?? 'Lahan tidak tersedia' }}
+                                ·
+                                {{ $cycle->crop_name ?? 'Tanaman' }}
+                                @if($cycle->crop_variety)
+                                    · {{ $cycle->crop_variety }}
+                                @endif
+                            </option>
+                        @empty
+                            <option value="" disabled>
+                                Belum ada siklus tanam tersedia
+                            </option>
+                        @endforelse
+                    </select>
+
+                    @if($plantingCycles->isEmpty())
+                        <small>
+                            Buat siklus tanam terlebih dahulu sebelum mencatat pengeluaran.
+                        </small>
+                    @endif
+                </div>
+            </div>
+        </section>
 
         <div class="expense-form-intro">
             <div>
@@ -36,7 +102,7 @@
 
         <div id="expenseEntryRows">
 
-            {{-- EXPENSE ENTRY TEMPLATE / FIRST ENTRY --}}
+            {{-- FIRST EXPENSE ENTRY --}}
             <section class="expense-entry-card" data-expense-entry>
 
                 <div class="expense-entry-header">
@@ -48,86 +114,62 @@
                         </div>
                     </div>
 
-                    <button type="button" class="expense-remove-entry"
-                        aria-label="Hapus entri" disabled>
+                    <button
+                        type="button"
+                        class="expense-remove-entry"
+                        aria-label="Hapus entri"
+                        disabled
+                    >
                         ×
                     </button>
                 </div>
 
                 <div class="expense-entry-grid">
 
-                    {{-- <div class="expense-field">
-                        <label>Lahan <span>*</span></label>
-                        <select name="expenses[0][farm]" required>
-                            <option value="" disabled selected>Pilih lahan</option>
-                            <option value="Lahan A - Sukamaju">Lahan A - Sukamaju</option>
-                            <option value="Lahan B - Cikembar">Lahan B - Cikembar</option>
-                            <option value="Lahan C - Babakan Pari">Lahan C - Babakan Pari</option>
-                        </select>
-                    </div>
-
-                    <div class="expense-field">
-                        <label>Siklus Tanam <span>*</span></label>
-                        <select name="expenses[0][planting_cycle]" required>
-                            <option value="" disabled selected>Pilih siklus tanam</option>
-                            <option value="Siklus Tanam 1">Siklus Tanam 1</option>
-                            <option value="Siklus Tanam 2">Siklus Tanam 2</option>
-                            <option value="Siklus Tanam 3">Siklus Tanam 3</option>
-                            <option value="Belum ada siklus aktif">Belum ada siklus aktif</option>
-                        </select>
-                    </div> --}}
-                    <div class="expense-field expense-field-full">
-                        <label>Lahan / Siklus Tanam <span>*</span></label>
-                        <select name="expenses[0][planting_cycle_id]" required>
-                            <option value="" disabled selected>Pilih lahan dan siklus tanam</option>
-
-                            <option value="1">
-                                Lahan A - Sukamaju · Siklus Tanam 1 · Padi Ciherang
-                            </option>
-
-                            <option value="2">
-                                Lahan B - Cikembar · Siklus Tanam 1 · Cabai Rawit Merah
-                            </option>
-
-                            <option value="3">
-                                Lahan C - Babakan Pari · Belum ada siklus tanam aktif
-                            </option>
-                        </select>
-                    </div>
-
                     <div class="expense-field">
                         <label>Kategori Pengeluaran <span>*</span></label>
                         <select name="expenses[0][category]" required>
                             <option value="" disabled selected>Pilih kategori</option>
-                            <option value="Benih">Benih</option>
-                            <option value="Pupuk">Pupuk</option>
-                            <option value="Pestisida">Pestisida</option>
-                            <option value="Tenaga Kerja">Tenaga Kerja</option>
-                            <option value="Pengolahan Lahan">Pengolahan Lahan</option>
-                            <option value="Irigasi">Irigasi</option>
-                            <option value="Peralatan">Peralatan</option>
-                            <option value="Transportasi">Transportasi</option>
-                            <option value="Lainnya">Lainnya</option>
+
+                            @foreach($categories as $category)
+                                <option value="{{ $category }}">
+                                    {{ $category }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
 
                     <div class="expense-field">
                         <label>Tanggal Pengeluaran <span>*</span></label>
-                        <input type="date" name="expenses[0][expense_date]" required>
+                        <input
+                            type="date"
+                            name="expenses[0][expense_date]"
+                            required
+                        >
                     </div>
 
                     <div class="expense-field expense-field-full">
                         <label>Nama Item / Keterangan <span>*</span></label>
-                        <input type="text" name="expenses[0][item_name]"
+                        <input
+                            type="text"
+                            name="expenses[0][item_name]"
                             placeholder="Contoh: Pembelian pupuk NPK Mutiara"
-                            maxlength="150" required>
+                            maxlength="150"
+                            required
+                        >
                     </div>
 
                     <div class="expense-field">
                         <label>Jumlah <span>*</span></label>
-                        <input type="number" name="expenses[0][quantity]"
-                            class="expense-quantity" min="0.01" step="0.01"
-                            placeholder="Contoh: 10" required>
+                        <input
+                            type="number"
+                            name="expenses[0][quantity]"
+                            class="expense-quantity"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="Contoh: 10"
+                            required
+                        >
                     </div>
 
                     <div class="expense-field">
@@ -150,9 +192,15 @@
 
                     <div class="expense-field">
                         <label>Harga Satuan (Rp) <span>*</span></label>
-                        <input type="number" name="expenses[0][unit_price]"
-                            class="expense-unit-price" min="0" step="1"
-                            placeholder="Contoh: 450000" required>
+                        <input
+                            type="number"
+                            name="expenses[0][unit_price]"
+                            class="expense-unit-price"
+                            min="0"
+                            step="1"
+                            placeholder="Contoh: 450000"
+                            required
+                        >
                     </div>
 
                     <div class="expense-field">
@@ -165,13 +213,18 @@
                     <div class="expense-field expense-field-full">
                         <label>Bukti Transaksi <small>Opsional</small></label>
                         <label class="expense-receipt-upload">
-                            <input type="file" name="expenses[0][receipt]"
+                            <input
+                                type="file"
+                                name="expenses[0][receipt]"
                                 class="expense-receipt-input"
-                                accept="image/png,image/jpeg,image/webp,.pdf">
+                                accept=".jpg,.jpeg,.png,.pdf"
+                            >
                             <span class="expense-receipt-icon">＋</span>
                             <span class="expense-receipt-copy">
-                                <strong class="expense-receipt-name">Unggah bukti transaksi</strong>
-                                <small>PNG, JPG, WEBP, atau PDF</small>
+                                <strong class="expense-receipt-name">
+                                    Unggah bukti transaksi
+                                </strong>
+                                <small>JPG, PNG, atau PDF · Maks. 2 MB</small>
                             </span>
                             <span class="expense-receipt-browse">Pilih File</span>
                         </label>
@@ -179,8 +232,11 @@
 
                     <div class="expense-field expense-field-full">
                         <label>Catatan <small>Opsional</small></label>
-                        <textarea name="expenses[0][notes]" rows="2"
-                            placeholder="Tambahkan keterangan lain mengenai pengeluaran ini..."></textarea>
+                        <textarea
+                            name="expenses[0][notes]"
+                            rows="2"
+                            placeholder="Tambahkan keterangan lain mengenai pengeluaran ini..."
+                        ></textarea>
                     </div>
 
                 </div>
@@ -209,9 +265,9 @@
         <div class="expense-form-tip">
             <span>i</span>
             <p>
-                Pastikan setiap pengeluaran terhubung dengan lahan dan siklus
-                tanam yang tepat. Total biaya dihitung otomatis berdasarkan
-                jumlah dan harga satuan.
+                Pastikan siklus tanam yang dipilih sudah benar. Seluruh entri
+                akan terhubung dengan siklus tersebut. Total biaya dihitung
+                otomatis berdasarkan jumlah dan harga satuan.
             </p>
         </div>
 
@@ -219,7 +275,13 @@
             <a href="{{ route('expenses.index') }}" class="expense-cancel-button">
                 Batal
             </a>
-            <button type="button" class="expense-submit-button" id="reviewExpenses">
+
+            <button
+                type="button"
+                class="expense-submit-button"
+                id="reviewExpenses"
+                {{ $plantingCycles->isEmpty() ? 'disabled' : '' }}
+            >
                 Tinjau Pengeluaran →
             </button>
         </div>
@@ -235,7 +297,9 @@
                     <h2>Periksa Pengeluaran</h2>
                     <p>Pastikan seluruh informasi sudah benar sebelum dikonfirmasi.</p>
                 </div>
-                <button type="button" id="closeExpenseReview" aria-label="Tutup">×</button>
+                <button type="button" id="closeExpenseReview" aria-label="Tutup">
+                    ×
+                </button>
             </div>
 
             <div id="expenseReviewContent"></div>
@@ -246,20 +310,24 @@
             </div>
 
             <div class="expense-review-actions">
-                <button type="button" class="expense-cancel-button" id="backToExpenseForm">
+                <button
+                    type="button"
+                    class="expense-cancel-button"
+                    id="backToExpenseForm"
+                >
                     Kembali
                 </button>
-                <button type="button" class="expense-submit-button" id="confirmExpenses">
+
+                <button
+                    type="button"
+                    class="expense-submit-button"
+                    id="confirmExpenses"
+                >
                     Konfirmasi Pengeluaran
                 </button>
             </div>
 
         </div>
-    </div>
-
-    <div class="expense-toast" id="expenseToast" role="status" aria-live="polite">
-        <strong>Formulir siap!</strong>
-        <span>Antarmuka berjalan. Penyimpanan ke database akan dihubungkan pada tahap backend.</span>
     </div>
 
 </div>
@@ -274,6 +342,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const entryCount = document.getElementById('expenseEntryCount');
     const grandTotal = document.getElementById('expenseGrandTotal');
 
+    const cycleSelect = document.getElementById('plantingCycleSelect');
+
     const reviewButton = document.getElementById('reviewExpenses');
     const reviewOverlay = document.getElementById('expenseReviewOverlay');
     const reviewContent = document.getElementById('expenseReviewContent');
@@ -282,7 +352,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const closeReview = document.getElementById('closeExpenseReview');
     const backButton = document.getElementById('backToExpenseForm');
     const confirmButton = document.getElementById('confirmExpenses');
-    const toast = document.getElementById('expenseToast');
 
     const form = document.getElementById('expenseCreateForm');
 
@@ -323,7 +392,7 @@ document.addEventListener('DOMContentLoaded', function () {
             container.querySelectorAll('[data-expense-entry]')
         );
 
-        const total = rows.reduce((sum, row) => {
+        const total = rows.reduce(function (sum, row) {
             return sum + getEntryTotal(row);
         }, 0);
 
@@ -338,11 +407,12 @@ document.addEventListener('DOMContentLoaded', function () {
             container.querySelectorAll('[data-expense-entry]')
         );
 
-        rows.forEach((row, index) => {
+        rows.forEach(function (row, index) {
+
             row.querySelector('.expense-entry-number').textContent =
                 index + 1;
 
-            row.querySelectorAll('[name]').forEach(field => {
+            row.querySelectorAll('[name]').forEach(function (field) {
                 field.name = field.name.replace(
                     /expenses\[\d+\]/,
                     `expenses[${index}]`
@@ -353,25 +423,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 rows.length === 1;
         });
 
-        entryCount.textContent = `${rows.length} Entri`;
         updateGrandTotal();
     }
 
     function clearEntry(row) {
-        row.querySelectorAll('input').forEach(input => {
-            if (input.type === 'file') {
-                input.value = '';
-            } else {
-                input.value = '';
-            }
+
+        row.querySelectorAll('input').forEach(function (input) {
+            input.value = '';
             input.setCustomValidity('');
         });
 
-        row.querySelectorAll('select').forEach(select => {
+        row.querySelectorAll('select').forEach(function (select) {
             select.selectedIndex = 0;
         });
 
-        row.querySelectorAll('textarea').forEach(textarea => {
+        row.querySelectorAll('textarea').forEach(function (textarea) {
             textarea.value = '';
         });
 
@@ -401,7 +467,9 @@ document.addEventListener('DOMContentLoaded', function () {
     container.addEventListener('click', function (event) {
         const removeButton = event.target.closest('.expense-remove-entry');
 
-        if (!removeButton || removeButton.disabled) return;
+        if (!removeButton || removeButton.disabled) {
+            return;
+        }
 
         const row = removeButton.closest('[data-expense-entry]');
         row.remove();
@@ -419,32 +487,43 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     container.addEventListener('change', function (event) {
+
         if (event.target.classList.contains('expense-receipt-input')) {
+
             const file = event.target.files[0];
             const row = event.target.closest('[data-expense-entry]');
 
             row.querySelector('.expense-receipt-name').textContent =
                 file ? file.name : 'Unggah bukti transaksi';
+
+            if (file && file.size > 2 * 1024 * 1024) {
+                alert('Ukuran bukti transaksi maksimal 2 MB.');
+                event.target.value = '';
+
+                row.querySelector('.expense-receipt-name').textContent =
+                    'Unggah bukti transaksi';
+            }
         }
     });
 
     function validateEntries() {
+
+        if (!cycleSelect.value) {
+            cycleSelect.reportValidity();
+            cycleSelect.focus();
+            return false;
+        }
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return false;
+        }
+
         const rows = Array.from(
             container.querySelectorAll('[data-expense-entry]')
         );
 
         for (const row of rows) {
-            const fields = row.querySelectorAll(
-                'select[required], input[required]'
-            );
-
-            for (const field of fields) {
-                if (!field.checkValidity()) {
-                    field.reportValidity();
-                    field.focus();
-                    return false;
-                }
-            }
 
             const quantity = Number(
                 row.querySelector('.expense-quantity').value
@@ -458,12 +537,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 alert('Jumlah harus lebih dari 0 dan harga tidak boleh negatif.');
                 return false;
             }
+
+            const receipt = row.querySelector('.expense-receipt-input').files[0];
+
+            if (receipt && receipt.size > 2 * 1024 * 1024) {
+                alert('Ukuran bukti transaksi maksimal 2 MB.');
+                return false;
+            }
         }
 
         return true;
     }
 
     function createReviewField(label, value) {
+
         const item = document.createElement('div');
         item.className = 'expense-review-field';
 
@@ -479,13 +566,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function populateReview() {
+
         reviewContent.replaceChildren();
+
+        const selectedCycle =
+            cycleSelect.options[cycleSelect.selectedIndex]?.textContent.trim();
 
         const rows = Array.from(
             container.querySelectorAll('[data-expense-entry]')
         );
 
-        rows.forEach((row, index) => {
+        rows.forEach(function (row, index) {
+
             const card = document.createElement('article');
             card.className = 'expense-review-entry';
 
@@ -495,24 +587,34 @@ document.addEventListener('DOMContentLoaded', function () {
             const grid = document.createElement('div');
             grid.className = 'expense-review-grid';
 
-            const getValue = selector => {
+            function getValue(selector) {
                 const field = row.querySelector(selector);
                 return field ? field.value.trim() : '';
-            };
+            }
 
             const values = [
-                ['Lahan / Siklus Tanam', getValue('select[name$="[planting_cycle_id]"]')],
+                ['Lahan / Siklus Tanam', selectedCycle],
                 ['Kategori', getValue('select[name$="[category]"]')],
                 ['Tanggal', getValue('input[name$="[expense_date]"]')],
                 ['Nama Item', getValue('input[name$="[item_name]"]')],
-                ['Jumlah', `${getValue('.expense-quantity')} ${getValue('select[name$="[unit]"]')}`],
-                ['Harga Satuan', formatRupiah(Number(getValue('.expense-unit-price')))],
+                [
+                    'Jumlah',
+                    `${getValue('.expense-quantity')} ${getValue('select[name$="[unit]"]')}`
+                ],
+                [
+                    'Harga Satuan',
+                    formatRupiah(Number(getValue('.expense-unit-price')))
+                ],
                 ['Total Biaya', formatRupiah(getEntryTotal(row))],
-                ['Bukti Transaksi', row.querySelector('.expense-receipt-input').files[0]?.name || 'Tidak ada'],
+                [
+                    'Bukti Transaksi',
+                    row.querySelector('.expense-receipt-input').files[0]?.name
+                        || 'Tidak ada'
+                ],
                 ['Catatan', getValue('textarea[name$="[notes]"]') || '-']
             ];
 
-            values.forEach(([label, value]) => {
+            values.forEach(function ([label, value]) {
                 grid.appendChild(createReviewField(label, value));
             });
 
@@ -520,49 +622,49 @@ document.addEventListener('DOMContentLoaded', function () {
             reviewContent.appendChild(card);
         });
 
-        const total = updateGrandTotal();
-        reviewGrandTotal.textContent = formatRupiah(total);
+        reviewGrandTotal.textContent = formatRupiah(updateGrandTotal());
     }
 
-    reviewButton.addEventListener('click', function () {
-        if (!validateEntries()) return;
-
+    function showReview() {
         populateReview();
+
         reviewOverlay.hidden = false;
         document.body.classList.add('expense-modal-open');
-    });
+    }
 
     function hideReview() {
         reviewOverlay.hidden = true;
         document.body.classList.remove('expense-modal-open');
     }
 
+    reviewButton.addEventListener('click', function () {
+
+        if (!validateEntries()) {
+            return;
+        }
+
+        showReview();
+    });
+
     closeReview.addEventListener('click', hideReview);
     backButton.addEventListener('click', hideReview);
 
     reviewOverlay.addEventListener('click', function (event) {
-        if (event.target === reviewOverlay) hideReview();
+        if (event.target === reviewOverlay) {
+            hideReview();
+        }
     });
 
     confirmButton.addEventListener('click', function () {
+
         if (!validateEntries()) {
-            hideReview();
             return;
         }
 
+        // Submit the real form to Laravel.
+        // Laravel will validate, save the entries, and redirect.
         hideReview();
-        toast.classList.add('show');
-
-        setTimeout(() => {
-            toast.classList.remove('show');
-        }, 5000);
-
-        // Frontend demonstration only.
-        // Database submission will be connected during backend integration.
-    });
-
-    form.addEventListener('submit', function (event) {
-        event.preventDefault();
+        form.requestSubmit();
     });
 
     updateEntryIndexes();

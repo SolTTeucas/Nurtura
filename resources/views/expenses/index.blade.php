@@ -1,9 +1,29 @@
-
 @extends('layouts.app')
 
 @section('title', 'Pengeluaran - Nurtura')
 
 @section('content')
+@php
+    $largestExpense = $stats['largest_expense'] ?? null;
+    $totalAmount = (float) ($stats['total_amount'] ?? 0);
+
+    $largestExpensePercentage = $largestExpense && $totalAmount > 0
+        ? ($largestExpense->amount / $totalAmount) * 100
+        : 0;
+
+    $currentMonthLabel = now()->translatedFormat('F Y');
+
+    $hasExpenseFilters = request()->filled('search')
+        || request()->filled('farm_id')
+        || request()->filled('category')
+        || request()->filled('month');
+
+    // Convert the stored YYYY-MM filter into a date-picker value.
+    $selectedMonthDate = request()->filled('month')
+        ? request('month') . '-01'
+        : '';
+@endphp
+
 <div class="expense-page">
 
     {{-- PAGE HEADING --}}
@@ -48,7 +68,7 @@
                 <span>Total Pengeluaran</span>
                 <span class="expense-stat-icon">Rp</span>
             </div>
-            <strong>Rp 98.400.000</strong>
+            <strong>Rp {{ number_format($stats['total_amount'] ?? 0, 0, ',', '.') }}</strong>
             <small>Akumulasi seluruh pengeluaran</small>
         </article>
 
@@ -57,7 +77,7 @@
                 <span>Rata-rata Pengeluaran</span>
                 <span class="expense-stat-icon">∑</span>
             </div>
-            <strong>Rp 33.450.000</strong>
+            <strong>Rp {{ number_format($stats['average_per_farm'] ?? 0, 0, ',', '.') }}</strong>
             <small>Rata-rata per lahan</small>
         </article>
 
@@ -66,8 +86,22 @@
                 <span>Biaya Tertinggi</span>
                 <span class="expense-stat-icon">↗</span>
             </div>
-            <strong>Rp 27.550.000</strong>
-            <small>Lahan A - Sukamaju</small>
+
+            <strong>
+                @if($largestExpense)
+                    Rp {{ number_format($largestExpense->amount, 0, ',', '.') }}
+                @else
+                    Rp 0
+                @endif
+            </strong>
+
+            <small>
+                @if($largestExpense)
+                    {{ $largestExpense->plantingCycle?->farm?->name ?? 'Lahan tidak tersedia' }}
+                @else
+                    Belum ada pengeluaran
+                @endif
+            </small>
         </article>
 
         <article class="expense-stat-card">
@@ -75,8 +109,8 @@
                 <span>Pengeluaran Bulan Ini</span>
                 <span class="expense-stat-icon">▦</span>
             </div>
-            <strong>Rp 8.200.000</strong>
-            <small>Desember 2026</small>
+            <strong>Rp {{ number_format($stats['this_month_amount'] ?? 0, 0, ',', '.') }}</strong>
+            <small>{{ $currentMonthLabel }}</small>
         </article>
 
     </div>
@@ -85,13 +119,33 @@
     <section class="expense-highlight">
         <div>
             <span class="expense-eyebrow">PENGELUARAN TERBESAR</span>
-            <h2>Biaya persiapan dan pengolahan lahan</h2>
-            <p>Lahan A - Sukamaju · Siklus Tanam 1</p>
+
+            @if($largestExpense)
+                <h2>{{ $largestExpense->description }}</h2>
+
+                <p>
+                    {{ $largestExpense->plantingCycle?->farm?->name ?? 'Lahan tidak tersedia' }}
+                    ·
+                    {{ $largestExpense->plantingCycle?->crop_name ?? 'Siklus tanam' }}
+
+                    @if($largestExpense->plantingCycle?->crop_variety)
+                        ({{ $largestExpense->plantingCycle->crop_variety }})
+                    @endif
+                </p>
+            @else
+                <h2>Belum ada data pengeluaran</h2>
+                <p>Catat pengeluaran untuk mulai melihat ringkasan biaya produksi.</p>
+            @endif
         </div>
 
         <div class="expense-highlight-value">
-            <strong>Rp 27.550.000</strong>
-            <span>28% dari total pengeluaran</span>
+            @if($largestExpense)
+                <strong>Rp {{ number_format($largestExpense->amount, 0, ',', '.') }}</strong>
+                <span>{{ number_format($largestExpensePercentage, 1, ',', '.') }}% dari total pengeluaran</span>
+            @else
+                <strong>Rp 0</strong>
+                <span>Belum tersedia</span>
+            @endif
         </div>
     </section>
 
@@ -103,44 +157,93 @@
                 <h2>Riwayat Pengeluaran</h2>
                 <p>Daftar transaksi biaya produksi yang telah dicatat.</p>
             </div>
-            <span class="expense-record-count" id="expenseRecordCount">6 Transaksi</span>
+
+            <span class="expense-record-count">
+                {{ $expenses->total() }} Transaksi
+            </span>
         </div>
 
         {{-- SEARCH AND FILTERS --}}
-        <div class="expense-toolbar">
+        <form
+            method="GET"
+            action="{{ route('expenses.index') }}"
+            class="expense-toolbar"
+            id="expenseFilterForm"
+        >
 
             <div class="expense-search">
-                <span>⌕</span>
-                <input type="search" id="expenseSearch"
-                    placeholder="Cari nama item, lahan, atau keterangan...">
+                <span aria-hidden="true">⌕</span>
+                <input
+                    type="search"
+                    name="search"
+                    id="expenseSearch"
+                    value="{{ request('search') }}"
+                    placeholder="Cari nama item, lahan, atau keterangan..."
+                    aria-label="Cari pengeluaran"
+                    autocomplete="off"
+                >
             </div>
 
-            <select id="expenseFarmFilter" aria-label="Filter lahan">
+            <select name="farm_id" id="expenseFarmFilter" aria-label="Filter lahan">
                 <option value="">Semua Lahan</option>
-                <option value="Lahan A - Sukamaju">Lahan A - Sukamaju</option>
-                <option value="Lahan B - Cikembar">Lahan B - Cikembar</option>
-                <option value="Lahan C - Babakan Pari">Lahan C - Babakan Pari</option>
+
+                @foreach($farms as $farm)
+                    <option
+                        value="{{ $farm->id }}"
+                        {{ (string) request('farm_id') === (string) $farm->id ? 'selected' : '' }}
+                    >
+                        {{ $farm->name }}
+                    </option>
+                @endforeach
             </select>
 
-            <select id="expenseCategoryFilter" aria-label="Filter kategori">
+            <select name="category" id="expenseCategoryFilter" aria-label="Filter kategori">
                 <option value="">Semua Kategori</option>
-                <option value="Benih">Benih</option>
-                <option value="Pupuk">Pupuk</option>
-                <option value="Pestisida">Pestisida</option>
-                <option value="Tenaga Kerja">Tenaga Kerja</option>
-                <option value="Pengolahan Lahan">Pengolahan Lahan</option>
-                <option value="Irigasi">Irigasi</option>
-                <option value="Lainnya">Lainnya</option>
+
+                @foreach($categories as $category)
+                    <option
+                        value="{{ $category }}"
+                        {{ request('category') === $category ? 'selected' : '' }}
+                    >
+                        {{ $category }}
+                    </option>
+                @endforeach
             </select>
 
-            <select id="expenseMonthFilter" aria-label="Filter bulan">
-                <option value="">Semua Bulan</option>
-                <option value="2026-12">Desember 2026</option>
-                <option value="2026-11">November 2026</option>
-                <option value="2026-10">Oktober 2026</option>
-            </select>
+            <div class="expense-month-filter">
+                <label for="expenseMonthDate">Bulan</label>
 
-        </div>
+                {{-- Visible calendar date picker --}}
+                <input
+                    type="date"
+                    id="expenseMonthDate"
+                    value="{{ $selectedMonthDate }}"
+                    aria-label="Pilih tanggal dalam bulan yang ingin difilter"
+                >
+
+                {{-- Backend still receives YYYY-MM --}}
+                <input
+                    type="hidden"
+                    name="month"
+                    id="expenseMonthFilter"
+                    value="{{ request('month') }}"
+                >
+            </div>
+
+            <div class="expense-filter-actions">
+                <a
+                    href="{{ route('expenses.index') }}"
+                    class="expense-reset-button {{ $hasExpenseFilters ? '' : 'is-disabled' }}"
+                    @if(!$hasExpenseFilters)
+                        aria-disabled="true"
+                        tabindex="-1"
+                    @endif
+                >
+                    Reset
+                </a>
+            </div>
+
+        </form>
 
         {{-- TRANSACTION TABLE --}}
         <div class="expense-table-wrap">
@@ -159,119 +262,101 @@
 
                 <tbody id="expenseTableBody">
 
-                    <tr data-farm="Lahan A - Sukamaju" data-category="Pupuk" data-date="2026-12-15">
-                        <td>15 Des 2026</td>
-                        <td>
-                            <strong>Lahan A - Sukamaju</strong>
-                            <small>Siklus Tanam 1</small>
-                        </td>
-                        <td><span class="expense-category-tag">Pupuk</span></td>
-                        <td>
-                            <strong>Pupuk NPK Mutiara</strong>
-                            <small>Pemupukan awal</small>
-                        </td>
-                        <td>10 sak</td>
-                        <td class="expense-amount">Rp 4.500.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                    @forelse($expenses as $expense)
+                        @php
+                            $cycle = $expense->plantingCycle;
+                            $farm = $cycle?->farm;
+                        @endphp
 
-                    <tr data-farm="Lahan A - Sukamaju" data-category="Tenaga Kerja" data-date="2026-12-12">
-                        <td>12 Des 2026</td>
-                        <td>
-                            <strong>Lahan A - Sukamaju</strong>
-                            <small>Siklus Tanam 1</small>
-                        </td>
-                        <td><span class="expense-category-tag">Tenaga Kerja</span></td>
-                        <td>
-                            <strong>Upah tenaga pengolahan</strong>
-                            <small>Persiapan lahan</small>
-                        </td>
-                        <td>5 orang</td>
-                        <td class="expense-amount">Rp 2.500.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                        <tr
+                            data-farm="{{ $farm->name ?? '' }}"
+                            data-category="{{ $expense->category }}"
+                            data-date="{{ $expense->expense_date->format('Y-m-d') }}"
+                        >
+                            <td>
+                                {{ $expense->expense_date->translatedFormat('d M Y') }}
+                            </td>
 
-                    <tr data-farm="Lahan B - Cikembar" data-category="Benih" data-date="2026-12-10">
-                        <td>10 Des 2026</td>
-                        <td>
-                            <strong>Lahan B - Cikembar</strong>
-                            <small>Siklus Tanam 1</small>
-                        </td>
-                        <td><span class="expense-category-tag">Benih</span></td>
-                        <td>
-                            <strong>Benih cabai rawit</strong>
-                            <small>Persiapan penanaman</small>
-                        </td>
-                        <td>2 kg</td>
-                        <td class="expense-amount">Rp 1.200.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                            <td>
+                                <strong>{{ $farm->name ?? 'Lahan tidak tersedia' }}</strong>
 
-                    <tr data-farm="Lahan B - Cikembar" data-category="Pestisida" data-date="2026-11-28">
-                        <td>28 Nov 2026</td>
-                        <td>
-                            <strong>Lahan B - Cikembar</strong>
-                            <small>Siklus Tanam 1</small>
-                        </td>
-                        <td><span class="expense-category-tag">Pestisida</span></td>
-                        <td>
-                            <strong>Insektisida tanaman</strong>
-                            <small>Pengendalian hama</small>
-                        </td>
-                        <td>5 liter</td>
-                        <td class="expense-amount">Rp 850.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                                <small>
+                                    {{ $cycle->crop_name ?? 'Siklus tidak tersedia' }}
 
-                    <tr data-farm="Lahan A - Sukamaju" data-category="Pengolahan Lahan" data-date="2026-11-20">
-                        <td>20 Nov 2026</td>
-                        <td>
-                            <strong>Lahan A - Sukamaju</strong>
-                            <small>Siklus Tanam 1</small>
-                        </td>
-                        <td><span class="expense-category-tag">Pengolahan Lahan</span></td>
-                        <td>
-                            <strong>Sewa traktor</strong>
-                            <small>Pengolahan tanah</small>
-                        </td>
-                        <td>1 paket</td>
-                        <td class="expense-amount">Rp 3.000.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                                    @if($cycle?->crop_variety)
+                                        · {{ $cycle->crop_variety }}
+                                    @endif
+                                </small>
+                            </td>
 
-                    <tr data-farm="Lahan C - Babakan Pari" data-category="Irigasi" data-date="2026-10-18">
-                        <td>18 Okt 2026</td>
-                        <td>
-                            <strong>Lahan C - Babakan Pari</strong>
-                            <small>Belum ada siklus aktif</small>
-                        </td>
-                        <td><span class="expense-category-tag">Irigasi</span></td>
-                        <td>
-                            <strong>Perawatan saluran air</strong>
-                            <small>Perawatan lahan</small>
-                        </td>
-                        <td>1 paket</td>
-                        <td class="expense-amount">Rp 750.000</td>
-                        <td class="expense-actions">
-                            <button type="button" class="expense-edit" disabled title="Edit belum tersedia">✎</button>
-                            <button type="button" class="expense-delete" aria-label="Hapus">×</button>
-                        </td>
-                    </tr>
+                            <td>
+                                <span class="expense-category-tag">
+                                    {{ $expense->category }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <strong>{{ $expense->description }}</strong>
+
+                                @if($expense->notes)
+                                    <small>{{ $expense->notes }}</small>
+                                @endif
+                            </td>
+
+                            <td>
+                                @if($expense->quantity !== null)
+                                    {{ number_format($expense->quantity, 2, ',', '.') }}
+                                    {{ $expense->unit }}
+                                @else
+                                    -
+                                @endif
+                            </td>
+
+                            <td class="expense-amount">
+                                Rp {{ number_format($expense->amount, 0, ',', '.') }}
+                            </td>
+
+                            <td class="expense-actions">
+                                <a
+                                    href="{{ route('expenses.edit', $expense->id) }}"
+                                    class="expense-edit"
+                                    title="Edit pengeluaran"
+                                    aria-label="Edit pengeluaran"
+                                >
+                                    ✎
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url('/backend/expenses/' . $expense->id) }}"
+                                    class="expense-delete-form"
+                                    onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengeluaran ini?')"
+                                >
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button
+                                        type="submit"
+                                        class="expense-delete"
+                                        title="Hapus pengeluaran"
+                                        aria-label="Hapus pengeluaran"
+                                    >
+                                        ×
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <strong>Belum ada transaksi pengeluaran.</strong>
+                                <small class="d-block mt-2">
+                                    Coba ubah filter pencarian atau catat pengeluaran baru.
+                                </small>
+                            </td>
+                        </tr>
+                    @endforelse
 
                 </tbody>
             </table>
@@ -279,62 +364,463 @@
 
         {{-- TABLE FOOTER --}}
         <div class="expense-table-footer">
-            <span id="expenseVisibleCount">Menampilkan 6 dari 6 transaksi</span>
+            <span>
+                Menampilkan {{ $expenses->count() }} dari {{ $expenses->total() }} transaksi
+            </span>
 
             <div class="expense-pagination">
-                <button type="button" disabled>‹</button>
-                <button type="button" class="active">1</button>
-                <button type="button" disabled>›</button>
+                {{ $expenses->links() }}
             </div>
         </div>
 
     </section>
 
+
     {{-- CHANGE HISTORY --}}
+    <style>
+        .expense-history-panel {
+            overflow: hidden;
+        }
+
+        .expense-history-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .expense-history-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: 30px;
+            background: #edf5e9;
+            color: #416b3d;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .expense-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 4px 0;
+        }
+
+        .expense-history-card {
+            display: flex;
+            gap: 15px;
+            padding: 19px;
+            border: 1px solid #e8eee5;
+            border-radius: 14px;
+            background: #fff;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .expense-history-card:hover {
+            border-color: #cbdcc5;
+            box-shadow: 0 5px 18px rgba(45, 75, 39, .06);
+        }
+
+        .expense-history-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .expense-history-icon.created {
+            background: #eaf6e8;
+            color: #43823c;
+        }
+
+        .expense-history-icon.updated {
+            background: #eaf1ff;
+            color: #4775c8;
+        }
+
+        .expense-history-icon.deleted {
+            background: #fff0ed;
+            color: #c75d4d;
+        }
+
+        .expense-history-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .expense-history-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+
+        .expense-history-title {
+            margin: 0;
+            color: #29352a;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .expense-history-badge {
+            padding: 4px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+
+        .expense-history-badge.created {
+            background: #eaf6e8;
+            color: #43823c;
+        }
+
+        .expense-history-badge.updated {
+            background: #eaf1ff;
+            color: #4775c8;
+        }
+
+        .expense-history-badge.deleted {
+            background: #fff0ed;
+            color: #c75d4d;
+        }
+
+        .expense-history-description {
+            margin: 0 0 13px;
+            color: #657263;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .expense-history-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            color: #7b8678;
+            font-size: 11px;
+        }
+
+        .expense-history-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .expense-history-amount {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 11px 13px;
+            border-radius: 9px;
+            background: #f6f8f4;
+        }
+
+        .expense-history-amount span {
+            color: #788473;
+            font-size: 11px;
+        }
+
+        .expense-history-amount strong {
+            color: #365c32;
+            font-size: 14px;
+        }
+
+        .expense-history-details {
+            margin-top: 13px;
+            padding: 11px 13px;
+            border: 1px solid #e8eee5;
+            border-radius: 9px;
+            background: #fafcf9;
+        }
+
+        .expense-history-details summary {
+            cursor: pointer;
+            color: #4d7546;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .expense-history-details ul {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 12px 0 0;
+            padding-left: 18px;
+            color: #697565;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .expense-history-empty {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 25px;
+            border: 1px dashed #dce6d7;
+            border-radius: 13px;
+            background: #fafcf9;
+        }
+
+        .expense-history-empty-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #edf5e9;
+            color: #56804d;
+            font-size: 20px;
+        }
+
+        .expense-history-empty strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #40513d;
+            font-size: 13px;
+        }
+
+        .expense-history-empty p {
+            margin: 0;
+            color: #849080;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 576px) {
+            .expense-history-card {
+                padding: 14px;
+                gap: 11px;
+            }
+
+            .expense-history-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 17px;
+            }
+
+            .expense-history-meta {
+                gap: 9px;
+            }
+
+            .expense-history-amount {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 4px;
+            }
+        }
+    </style>
+
     <section class="expense-panel expense-history-panel">
 
-        <div class="expense-panel-heading">
+        <div class="expense-panel-heading expense-history-heading">
             <div>
                 <h2>Riwayat Perubahan Data</h2>
                 <p>Aktivitas terbaru pada pencatatan pengeluaran.</p>
             </div>
-            <span class="expense-history-label">Aktivitas Terbaru</span>
+
+            <span class="expense-history-count">
+                <span>●</span>
+                {{ $history->total() }} Aktivitas
+            </span>
         </div>
 
         <div class="expense-history-list">
 
-            <article class="expense-history-item">
-                <span class="expense-history-dot added"></span>
-                <div>
-                    <strong>Pengeluaran baru ditambahkan</strong>
-                    <p>Pupuk NPK Mutiara · Lahan A - Sukamaju</p>
-                    <small>20 Desember 2026, 09:15 · oleh Admin</small>
-                </div>
-                <span class="expense-history-action added">Tambah</span>
-            </article>
+            @forelse($history as $activity)
+                @php
+                    $actionConfig = [
+                        'created' => [
+                            'label' => 'Pengeluaran ditambahkan',
+                            'badge' => 'BARU',
+                            'icon' => '+',
+                        ],
+                        'updated' => [
+                            'label' => 'Pengeluaran diperbarui',
+                            'badge' => 'DIUBAH',
+                            'icon' => '✎',
+                        ],
+                        'deleted' => [
+                            'label' => 'Pengeluaran dihapus',
+                            'badge' => 'DIHAPUS',
+                            'icon' => '×',
+                        ],
+                    ];
 
-            <article class="expense-history-item">
-                <span class="expense-history-dot edited"></span>
-                <div>
-                    <strong>Data pengeluaran diperbarui</strong>
-                    <p>Upah tenaga pengolahan · Lahan A - Sukamaju</p>
-                    <small>19 Desember 2026, 14:30 · oleh Admin</small>
-                </div>
-                <span class="expense-history-action edited">Ubah</span>
-            </article>
+                    $config = $actionConfig[$activity->action]
+                        ?? [
+                            'label' => 'Data diperbarui',
+                            'badge' => 'AKTIVITAS',
+                            'icon' => '•',
+                        ];
 
-            <article class="expense-history-item">
-                <span class="expense-history-dot deleted"></span>
-                <div>
-                    <strong>Catatan pengeluaran dihapus</strong>
-                    <p>Pembelian perlengkapan tambahan · Lahan B - Cikembar</p>
-                    <small>18 Desember 2026, 11:05 · oleh Admin</small>
+                    $actionClass = in_array(
+                        $activity->action,
+                        ['created', 'updated', 'deleted']
+                    ) ? $activity->action : 'created';
+
+                    $snapshot = $activity->new_values
+                        ?? $activity->old_values
+                        ?? [];
+
+                    $amount = $snapshot['amount'] ?? null;
+
+                    $fieldLabels = [
+                        'planting_cycle_id' => 'Siklus Tanam',
+                        'category' => 'Kategori',
+                        'expense_date' => 'Tanggal',
+                        'description' => 'Keterangan',
+                        'quantity' => 'Jumlah',
+                        'unit' => 'Satuan',
+                        'unit_price' => 'Harga Satuan',
+                        'amount' => 'Total Biaya',
+                        'currency' => 'Mata Uang',
+                        'notes' => 'Catatan',
+                    ];
+                @endphp
+
+                <article class="expense-history-card">
+
+                    <div class="expense-history-icon {{ $actionClass }}">
+                        {{ $config['icon'] }}
+                    </div>
+
+                    <div class="expense-history-content">
+
+                        <div class="expense-history-top">
+                            <h3 class="expense-history-title">
+                                {{ $config['label'] }}
+                            </h3>
+
+                            <span class="expense-history-badge {{ $actionClass }}">
+                                {{ $config['badge'] }}
+                            </span>
+                        </div>
+
+                        <p class="expense-history-description">
+                            {{ $activity->description }}
+                        </p>
+
+                        <div class="expense-history-meta">
+                            <span>
+                                <span aria-hidden="true">♙</span>
+                                {{ $activity->user?->name ?? 'Pengguna tidak tersedia' }}
+                            </span>
+
+                            <span>
+                                <span aria-hidden="true">◷</span>
+                                {{ $activity->created_at->translatedFormat('d M Y, H:i') }}
+                            </span>
+                        </div>
+
+                        @if($amount !== null)
+                            <div class="expense-history-amount">
+                                <span>Nilai pengeluaran</span>
+
+                                <strong>
+                                    Rp {{ number_format((float) $amount, 0, ',', '.') }}
+                                </strong>
+                            </div>
+                        @endif
+
+                        @if(
+                            $activity->action === 'updated'
+                            && $activity->old_values
+                            && $activity->new_values
+                        )
+                            @php
+                                $changes = [];
+
+                                foreach ($activity->new_values as $field => $newValue) {
+                                    $oldValue = $activity->old_values[$field] ?? null;
+
+                                    if ((string) $oldValue !== (string) $newValue) {
+                                        $changes[] = [
+                                            'field' => $field,
+                                            'old' => $oldValue,
+                                            'new' => $newValue,
+                                        ];
+                                    }
+                                }
+                            @endphp
+
+                            @if(count($changes))
+                                <details class="expense-history-details">
+                                    <summary>
+                                        Lihat {{ count($changes) }} detail perubahan
+                                    </summary>
+
+                                    <ul>
+                                        @foreach($changes as $change)
+                                            <li>
+                                                <strong>
+                                                    {{ $fieldLabels[$change['field']] ?? ucfirst(str_replace('_', ' ', $change['field'])) }}:
+                                                </strong>
+
+                                                {{ $change['old'] ?? '-' }}
+                                                →
+                                                {{ $change['new'] ?? '-' }}
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </details>
+                            @endif
+                        @endif
+
+                    </div>
+                </article>
+
+            @empty
+
+                <div class="expense-history-empty">
+                    <div class="expense-history-empty-icon">
+                        ◷
+                    </div>
+
+                    <div>
+                        <strong>Belum ada aktivitas perubahan</strong>
+
+                        <p>
+                            Aktivitas tambah, ubah, dan hapus pengeluaran
+                            akan tercatat dan ditampilkan di sini.
+                        </p>
+                    </div>
                 </div>
-                <span class="expense-history-action deleted">Hapus</span>
-            </article>
+
+            @endforelse
 
         </div>
+
+        @if($history->hasPages())
+            <div class="expense-table-footer">
+                <span>
+                    Menampilkan {{ $history->count() }} dari
+                    {{ $history->total() }} aktivitas
+                </span>
+
+                <div class="expense-pagination">
+                    {{ $history->links() }}
+                </div>
+            </div>
+        @endif
+
     </section>
+
 
 </div>
 @endsection
@@ -344,90 +830,71 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const search = document.getElementById('expenseSearch');
+    const filterForm = document.getElementById('expenseFilterForm');
+    const searchInput = document.getElementById('expenseSearch');
     const farmFilter = document.getElementById('expenseFarmFilter');
     const categoryFilter = document.getElementById('expenseCategoryFilter');
-    const monthFilter = document.getElementById('expenseMonthFilter');
+
+    const monthDatePicker = document.getElementById('expenseMonthDate');
+    const monthHiddenInput = document.getElementById('expenseMonthFilter');
+
+    let searchTimeout;
+
+    // Search submits after the user pauses typing.
+    searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimeout);
+
+        searchTimeout = setTimeout(function () {
+            filterForm.requestSubmit();
+        }, 500);
+    });
+
+    // Dropdown filters submit immediately.
+    [farmFilter, categoryFilter].forEach(function (filter) {
+        filter.addEventListener('change', function () {
+            clearTimeout(searchTimeout);
+            filterForm.requestSubmit();
+        });
+    });
+
+    // Convert the selected calendar date into YYYY-MM.
+    // The backend continues receiving the same month format as before.
+    monthDatePicker.addEventListener('change', function () {
+        clearTimeout(searchTimeout);
+
+        monthHiddenInput.value = monthDatePicker.value
+            ? monthDatePicker.value.substring(0, 7)
+            : '';
+
+        filterForm.requestSubmit();
+    });
 
     const tbody = document.getElementById('expenseTableBody');
-    const visibleCount = document.getElementById('expenseVisibleCount');
-    const recordCount = document.getElementById('expenseRecordCount');
 
+    // Get transaction rows currently displayed on the page.
     function getRows() {
-        return Array.from(tbody.querySelectorAll('tr'));
+        return Array.from(tbody.querySelectorAll('tr[data-date]'));
     }
 
-    // FILTER TABLE
-    function filterExpenses() {
-        const keyword = search.value.toLowerCase().trim();
-        const farm = farmFilter.value;
-        const category = categoryFilter.value;
-        const month = monthFilter.value;
-
-        const rows = getRows();
-        let visible = 0;
-
-        rows.forEach(row => {
-            const text = row.textContent.toLowerCase();
-
-            const matches =
-                text.includes(keyword) &&
-                (!farm || row.dataset.farm === farm) &&
-                (!category || row.dataset.category === category) &&
-                (!month || row.dataset.date.startsWith(month));
-
-            row.hidden = !matches;
-
-            if (matches) {
-                visible++;
-            }
-        });
-
-        visibleCount.textContent =
-            `Menampilkan ${visible} dari ${rows.length} transaksi`;
-
-        recordCount.textContent = `${rows.length} Transaksi`;
-    }
-
-    [search, farmFilter, categoryFilter, monthFilter].forEach(control => {
-        control.addEventListener('input', filterExpenses);
-        control.addEventListener('change', filterExpenses);
-    });
-
-    // DELETE SAMPLE ROW
-    tbody.addEventListener('click', function (event) {
-        const button = event.target.closest('.expense-delete');
-
-        if (!button) return;
-
-        const row = button.closest('tr');
-
-        if (confirm('Hapus baris contoh ini dari tampilan?')) {
-            row.remove();
-            filterExpenses();
-        }
-    });
-
-    // GET VISIBLE DATA FOR EXPORT
+    // Collect displayed transaction data for export.
     function getExportData() {
-        return getRows()
-            .filter(row => !row.hidden)
-            .map(row => {
-                const cells = row.querySelectorAll('td');
+        return getRows().map(row => {
+            const cells = row.querySelectorAll('td');
 
-                return [
-                    cells[0].textContent.trim(),
-                    cells[1].innerText.trim().replace(/\s+/g, ' '),
-                    cells[2].innerText.trim(),
-                    cells[3].innerText.trim().replace(/\s+/g, ' '),
-                    cells[4].textContent.trim(),
-                    cells[5].textContent.trim()
-                ];
-            });
+            return [
+                cells[0].textContent.trim(),
+                cells[1].innerText.trim().replace(/\s+/g, ' '),
+                cells[2].innerText.trim(),
+                cells[3].innerText.trim().replace(/\s+/g, ' '),
+                cells[4].textContent.trim(),
+                cells[5].textContent.trim()
+            ];
+        });
     }
 
     // CSV EXPORT
     document.getElementById('exportExpensesCsv').addEventListener('click', function () {
+
         const headers = [
             'Tanggal',
             'Lahan / Siklus Tanam',
@@ -438,6 +905,11 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
 
         const data = getExportData();
+
+        if (data.length === 0) {
+            alert('Tidak ada transaksi untuk diekspor.');
+            return;
+        }
 
         function escapeCsv(value) {
             return '"' + String(value).replace(/"/g, '""') + '"';
@@ -467,7 +939,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // PDF / PRINT EXPORT
     document.getElementById('exportExpensesPdf').addEventListener('click', function () {
+
         const data = getExportData();
+
+        if (data.length === 0) {
+            alert('Tidak ada transaksi untuk diekspor.');
+            return;
+        }
 
         const printWindow = window.open('', '_blank');
 
@@ -480,7 +958,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         doc.open();
 
-        // Create a separate HTML document for printing.
         const html = doc.createElement('html');
         html.lang = 'id';
 
@@ -599,13 +1076,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         printWindow.focus();
 
-        printWindow.onload = function () {
+        setTimeout(function () {
             printWindow.print();
-        };
+        }, 500);
     });
-
-    // INITIAL TABLE STATE
-    filterExpenses();
 
 });
 </script>
