@@ -978,6 +978,29 @@ a {
         ),
         linear-gradient(135deg, #c6dcb8, #e5eedb);
 }
+/* .farm-image {
+    position: relative;
+    overflow: hidden;
+} */
+
+.farm-card-photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
+.farm-image-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
 
 /* Area and Soil Badges */
 
@@ -3344,6 +3367,14 @@ a {
     background: #dcebd7;
 }
 
+.farm-overview-photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
 .farm-visual-placeholder {
     height: 100%;
     min-height: 300px;
@@ -4552,5 +4583,135 @@ a {
 
     .harvest-revenue-value {
         font-size: 19px;
+    }
+}
+
+/* =========================================
+   FARM DETAIL - ACTIVE BUTTON STYLING
+   ========================================= */
+
+/* Edit Lahan */
+.farm-edit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+
+    text-decoration: none !important;
+}
+
+.farm-edit-button:hover {
+    cursor: pointer !important;
+    opacity: 0.85;
+}
+
+/* Tambah Catatan Aktivitas */
+.phase-add-activity-button {
+    background-color: #198754 !important;
+    border: 1px solid #198754 !important;
+    color: #ffffff !important;
+
+    opacity: 1 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.phase-add-activity-button:hover {
+    background-color: #157347 !important;
+    border-color: #146c43 !important;
+    color: #ffffff !important;
+}
+
+.phase-add-activity-button:disabled {
+    background-color: #198754 !important;
+    border-color: #198754 !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+}
+
+
+/* =========================================
+   PLANTING CYCLE - ACTIVE BUTTON & HISTORY
+   ========================================= */
+
+.cycle-add-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    background-color: #198754 !important;
+    border: 1px solid #198754 !important;
+    color: #ffffff !important;
+
+    opacity: 1 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    text-decoration: none !important;
+
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.cycle-add-button:hover {
+    background-color: #157347 !important;
+    border-color: #146c43 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+.cycle-history-section {
+    margin: 20px 0;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+}
+
+.cycle-history-heading h3 {
+    margin-bottom: 5px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.cycle-history-heading p {
+    margin-bottom: 16px;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.cycle-history-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cycle-history-form label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cycle-history-select {
+    width: 100%;
+    max-width: 520px;
+    min-height: 44px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+@media (max-width: 576px) {
+    .cycle-history-section {
+        padding: 15px;
+    }
+
+    .cycle-add-button {
+        width: 100%;
     }
 }

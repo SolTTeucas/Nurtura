@@ -1,5 +1,8 @@
 <?php
 
+// change reza
+use App\Http\Controllers\FarmController;
+
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -10,17 +13,28 @@ Route::get('/dashboard', function () {
     return view('dashboard.index');
 })->name('dashboard');
 
-Route::get('/farms', function () {
-    return view('farms.index');
-})->name('farms.index');
+//change reza
+// Route::get('/farms', function () {
+//     return view('farms.index');
+// })->name('farms.index');
 
 Route::get('/farms/create', function () {
     return view('farms.create');
 })->name('farms.create');
 
-Route::get('/farms/{id}', function ($id) {
-    return view('farms.show', ['farmId' => $id]);
-})->name('farms.show');
+//change reza
+// Route::get('/farms/{id}', function ($id) {
+//     return view('farms.show', ['farmId' => $id]);
+// })->name('farms.show');
+
+//change reza
+Route::middleware('auth')->group(function () {
+    Route::get('/farms', [FarmController::class, 'index'])
+        ->name('farms.index');
+
+    Route::get('/farms/{id}', [FarmController::class, 'show'])
+        ->name('farms.show');
+});
 
 // EXPENSES
 Route::get('/expenses', function () {
@@ -36,9 +50,14 @@ Route::get('/expenses/{id}/edit', function ($id) {
 })->name('expenses.edit');
 
 // HARVESTS
+// Route::get('/harvests', function () {
+//     return view('harvests.index');
+// })->name('harvests.index');
+// HARVESTS
 Route::get('/harvests', function () {
-    return view('harvests.index');
+    return view('harvest.index');
 })->name('harvests.index');
+
 
 // AUTH (backend)
 require __DIR__.'/auth.php';

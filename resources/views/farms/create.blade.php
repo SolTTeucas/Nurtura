@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Tambah Lahan - Nurtura')
@@ -49,8 +48,19 @@
             </div>
         </div>
 
-        <form id="farmCreateForm" enctype="multipart/form-data">
+        <form id="farmCreateForm"
+              method="POST"
+              action="{{ url('/backend/farms') }}"
+              enctype="multipart/form-data">
             @csrf
+
+            {{-- SERVER VALIDATION ERRORS --}}
+            <div id="farmSubmissionErrors"
+                 class="alert alert-danger"
+                 role="alert"
+                 hidden
+                 style="margin-bottom: 20px;">
+            </div>
 
             {{-- STEP 1: GENERAL INFORMATION --}}
             <section class="wizard-panel active" data-step="0">
@@ -119,14 +129,14 @@
                         </label>
 
                         <label for="farm_photo" class="farm-upload-area" id="farmUploadArea">
-                            <input type="file" id="farm_photo" name="farm_photo"
+                            <input type="file" id="farm_photo" name="photo"
                                 accept="image/png,image/jpeg,image/webp">
 
                             <div class="farm-upload-placeholder" id="uploadPlaceholder">
                                 <div class="upload-icon">＋</div>
                                 <strong>Unggah foto lahan</strong>
                                 <span>Klik untuk memilih foto atau tarik file ke area ini.</span>
-                                <small>PNG, JPG, atau WEBP · Maksimal 5 MB</small>
+                                <small>PNG, JPG, atau WEBP · Maksimal 2 MB</small>
                             </div>
 
                             <div class="farm-upload-preview" id="uploadPreview">
@@ -447,7 +457,7 @@
 
                 <div class="wizard-tip">
                     <span class="wizard-tip-icon">i</span>
-                    <p>Setelah dikonfirmasi, informasi ini nantinya akan digunakan untuk membuat data lahan dan siklus tanam.</p>
+                    <p>Setelah dikonfirmasi, informasi ini akan digunakan untuk membuat data lahan dan siklus tanam.</p>
                 </div>
             </section>
 
@@ -482,16 +492,14 @@
         </form>
     </div>
 </div>
-
-<div class="farm-toast" id="farmToast" role="status" aria-live="polite">
-    <strong>Formulir siap!</strong>
-    <span>Antarmuka sudah berjalan. Penyimpanan ke database akan dihubungkan pada tahap backend.</span>
-</div>
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    const form = document.getElementById('farmCreateForm');
+    const errorBox = document.getElementById('farmSubmissionErrors');
 
     const panels = Array.from(document.querySelectorAll('.wizard-panel'));
     const indicators = Array.from(document.querySelectorAll('[data-step-indicator]'));
@@ -508,6 +516,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const plantingEndDate = document.getElementById('planting_end_date');
 
     let currentStep = 0;
+    let isSubmitting = false;
 
     // -------------------------------------
     // WIZARD NAVIGATION
@@ -515,6 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function showStep(step) {
         currentStep = step;
+
         const isReview = step === 'review';
 
         panels.forEach(panel => {
@@ -558,6 +568,28 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
+    function validateAllSteps() {
+        const fields = form.querySelectorAll('input, select, textarea');
+
+        for (const field of fields) {
+            if (field.type === 'file' || !field.willValidate) continue;
+
+            if (!field.checkValidity()) {
+                const panel = field.closest('.wizard-panel');
+
+                if (panel && panel.dataset.step !== 'review') {
+                    showStep(Number(panel.dataset.step));
+                }
+
+                field.reportValidity();
+                field.focus();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     nextButton.addEventListener('click', function () {
         if (validateCurrentStep()) {
             showStep(currentStep + 1);
@@ -581,7 +613,6 @@ document.addEventListener('DOMContentLoaded', function () {
             showStep(Number(this.dataset.editStep));
         });
     });
-
 
     // -------------------------------------
     // REPEATABLE FERTILIZER / PESTICIDE ROWS
@@ -648,7 +679,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-
     // -------------------------------------
     // REPEATABLE HARVEST ROWS
     // -------------------------------------
@@ -686,8 +716,6 @@ document.addEventListener('DOMContentLoaded', function () {
             select.selectedIndex = 0;
         });
 
-        // New harvest start cannot be before planting start.
-        // Harvest end has no maximum based on planting end.
         newRow.querySelector('[name$="[start_date]"]').min =
             plantingDate.value;
 
@@ -704,28 +732,20 @@ document.addEventListener('DOMContentLoaded', function () {
         updateHarvestRows();
     });
 
-
     // -------------------------------------
     // DATE VALIDATION
     // -------------------------------------
 
     function updateDatePickerLimits() {
-
-        // Planting end must not be before planting start.
         plantingEndDate.min = plantingDate.value;
 
-        // Harvest start must not be before planting start.
-        // No maximum is applied to harvest end.
         harvestContainer.querySelectorAll('[data-harvest-row]').forEach(row => {
             const start = row.querySelector('[name$="[start_date]"]');
-
             start.min = plantingDate.value;
         });
     }
 
     function validateScheduleRanges() {
-
-        // Clear previous custom errors first.
         plantingEndDate.setCustomValidity('');
 
         const rows = harvestContainer.querySelectorAll('[data-harvest-row]');
@@ -738,7 +758,6 @@ document.addEventListener('DOMContentLoaded', function () {
             end.setCustomValidity('');
         });
 
-        // 1. Validate planting period.
         if (
             plantingDate.value &&
             plantingEndDate.value &&
@@ -753,17 +772,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
-        // 2. Validate each harvest period.
         for (const row of rows) {
             const start = row.querySelector('[name$="[start_date]"]');
             const end = row.querySelector('[name$="[end_date]"]');
 
-            // Harvest end cannot be before harvest start.
-            if (
-                start.value &&
-                end.value &&
-                end.value < start.value
-            ) {
+            if (start.value && end.value && end.value < start.value) {
                 end.setCustomValidity(
                     'Akhir panen tidak boleh sebelum tanggal mulai panen.'
                 );
@@ -773,7 +786,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 return false;
             }
 
-            // Harvest cannot start before the planting period begins.
             if (
                 plantingDate.value &&
                 start.value &&
@@ -794,7 +806,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     plantingDate.addEventListener('change', updateDatePickerLimits);
     plantingEndDate.addEventListener('change', updateDatePickerLimits);
-
 
     // -------------------------------------
     // REVIEW SCREEN
@@ -842,7 +853,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function populateReview() {
-
         [
             ['review_farm_name', 'farm_name'],
             ['review_location', 'location'],
@@ -866,7 +876,6 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('review_planting_end_date').textContent =
             formatDate(plantingEndDate.value);
 
-
         // Fertilizer review.
         const fertilizerReview = document.getElementById('reviewFertilizers');
         fertilizerReview.replaceChildren();
@@ -885,7 +894,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 ['Catatan', notes || '-']
             ]);
         });
-
 
         // Pesticide review.
         const pesticideReview = document.getElementById('reviewPesticides');
@@ -906,7 +914,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ]);
         });
 
-
         // Harvest review.
         const harvestReview = document.getElementById('reviewHarvests');
         harvestReview.replaceChildren();
@@ -925,7 +932,6 @@ document.addEventListener('DOMContentLoaded', function () {
             ]);
         });
 
-
         // Photo review.
         const photo = document.getElementById('farm_photo').files[0];
         const photoContainer = document.getElementById('reviewPhotoContainer');
@@ -939,7 +945,6 @@ document.addEventListener('DOMContentLoaded', function () {
             photoContainer.hidden = true;
         }
     }
-
 
     // -------------------------------------
     // PHOTO PREVIEW
@@ -965,8 +970,8 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            alert('Ukuran foto maksimal 5 MB.');
+        if (file.size > 2 * 1024 * 1024) {
+            alert('Ukuran foto maksimal 2 MB.');
             photoInput.value = '';
             return;
         }
@@ -1013,19 +1018,298 @@ document.addEventListener('DOMContentLoaded', function () {
         processPhoto(file);
     });
 
+    // -------------------------------------
+    // ERROR DISPLAY
+    // -------------------------------------
+
+    function clearErrors() {
+        errorBox.replaceChildren();
+        errorBox.hidden = true;
+    }
+
+    function showErrors(messages) {
+        errorBox.replaceChildren();
+
+        const heading = document.createElement('strong');
+        heading.textContent = 'Data belum dapat disimpan. Periksa kembali:';
+
+        const list = document.createElement('ul');
+        list.style.marginBottom = '0';
+        list.style.marginTop = '8px';
+
+        messages.forEach(message => {
+            const item = document.createElement('li');
+            item.textContent = message;
+            list.appendChild(item);
+        });
+
+        errorBox.append(heading, list);
+        errorBox.hidden = false;
+
+        errorBox.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+    }
+
+    function getStepFromErrorKey(key) {
+        if (
+            key === 'name' ||
+            key === 'location' ||
+            key === 'land_area' ||
+            key === 'land_area_unit' ||
+            key === 'soil_type' ||
+            key === 'irrigation_type' ||
+            key === 'photo' ||
+            key === 'farm_name'
+        ) {
+            return 0;
+        }
+
+        if (
+            key === 'crop_name' ||
+            key === 'crop_variety' ||
+            key.startsWith('inputs.') ||
+            key.startsWith('fertilizers.') ||
+            key.startsWith('pesticides.')
+        ) {
+            return 1;
+        }
+
+        if (
+            key === 'planting_date' ||
+            key === 'planting_end_date' ||
+            key.startsWith('harvest_schedules.') ||
+            key.startsWith('harvests.')
+        ) {
+            return 2;
+        }
+
+        return 0;
+    }
+
+    function handleValidationErrors(errors) {
+        const entries = Object.entries(errors || {});
+
+        const messages = entries.flatMap(([, messages]) =>
+            Array.isArray(messages) ? messages : [messages]
+        );
+
+        const firstErrorKey = entries.length ? entries[0][0] : '';
+        const step = firstErrorKey ? getStepFromErrorKey(firstErrorKey) : 0;
+
+        showStep(step);
+        showErrors(messages.length ? messages : ['Periksa kembali data yang dimasukkan.']);
+    }
 
     // -------------------------------------
-    // FRONTEND-ONLY CONFIRMATION
+    // BUILD BACKEND PAYLOAD
     // -------------------------------------
 
-    confirmButton.addEventListener('click', function () {
-        const toast = document.getElementById('farmToast');
+    function buildPayload() {
+        const formData = new FormData(form);
 
-        toast.classList.add('show');
+        // Remove the original frontend-only repeatable field names.
+        for (const key of [...formData.keys()]) {
+            if (
+                /^(fertilizers|pesticides|harvests)\[\d+\]/.test(key)
+            ) {
+                formData.delete(key);
+            }
+        }
 
-        window.setTimeout(() => {
-            toast.classList.remove('show');
-        }, 5000);
+        // Convert fertilizer and pesticide rows into inputs[].
+        let inputIndex = 0;
+
+        const requirementGroups = [
+            {
+                container: document.getElementById('fertilizerRows'),
+                type: 'fertilizer'
+            },
+            {
+                container: document.getElementById('pesticideRows'),
+                type: 'pesticide'
+            }
+        ];
+
+        requirementGroups.forEach(group => {
+            group.container.querySelectorAll('.requirement-row').forEach(row => {
+                const name = row.querySelector('[name$="[name]"]').value.trim();
+
+                // Ignore entirely blank optional rows.
+                if (!name) return;
+
+                const quantity = row.querySelector('[name$="[quantity]"]').value;
+                const unit = row.querySelector('[name$="[unit]"]').value;
+                const notes = row.querySelector('[name$="[notes]"]').value.trim();
+
+                formData.append(
+                    `inputs[${inputIndex}][input_type]`,
+                    group.type
+                );
+
+                formData.append(
+                    `inputs[${inputIndex}][name]`,
+                    name
+                );
+
+                if (quantity !== '') {
+                    formData.append(
+                        `inputs[${inputIndex}][quantity]`,
+                        quantity
+                    );
+                }
+
+                if (unit !== '') {
+                    formData.append(
+                        `inputs[${inputIndex}][unit]`,
+                        unit
+                    );
+                }
+
+                if (notes !== '') {
+                    formData.append(
+                        `inputs[${inputIndex}][notes]`,
+                        notes
+                    );
+                }
+
+                inputIndex++;
+            });
+        });
+
+        // Convert all harvest rows into harvest_schedules[].
+        harvestContainer.querySelectorAll('[data-harvest-row]').forEach((row, index) => {
+            const start = row.querySelector('[name$="[start_date]"]').value;
+            const end = row.querySelector('[name$="[end_date]"]').value;
+            const yieldAmount = row.querySelector('[name$="[yield]"]').value;
+            const unit = row.querySelector('[name$="[unit]"]').value;
+            const notes = row.querySelector('[name$="[notes]"]').value.trim();
+
+            formData.append(
+                `harvest_schedules[${index}][start_date]`,
+                start
+            );
+
+            formData.append(
+                `harvest_schedules[${index}][end_date]`,
+                end
+            );
+
+            formData.append(
+                `harvest_schedules[${index}][expected_yield]`,
+                yieldAmount
+            );
+
+            formData.append(
+                `harvest_schedules[${index}][unit]`,
+                unit
+            );
+
+            if (notes !== '') {
+                formData.append(
+                    `harvest_schedules[${index}][notes]`,
+                    notes
+                );
+            }
+        });
+
+        return formData;
+    }
+
+    // -------------------------------------
+    // SUBMIT TO LARAVEL
+    // -------------------------------------
+
+    async function submitFarmForm() {
+        if (isSubmitting) return;
+
+        clearErrors();
+
+        // Validate every step again before sending.
+        if (!validateAllSteps()) return;
+
+        if (!validateScheduleRanges()) {
+            showStep(2);
+            return;
+        }
+
+        isSubmitting = true;
+
+        const originalButtonText = confirmButton.innerHTML;
+
+        confirmButton.disabled = true;
+        confirmButton.textContent = 'Menyimpan...';
+
+        try {
+            const formData = buildPayload();
+
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+
+            let result;
+
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error(
+                    'Server tidak memberikan respons JSON. Periksa sesi login atau respons Laravel.'
+                );
+            }
+
+            // Successful creation: controller returns the farm with its ID.
+            if (response.ok && result.id) {
+                const farmDetailUrl = @json(url('/farms'));
+
+                window.location.href = `${farmDetailUrl}/${result.id}`;
+                return;
+            }
+
+            // Laravel FormRequest validation response.
+            if (response.status === 422 && result.errors) {
+                handleValidationErrors(result.errors);
+                return;
+            }
+
+            if (response.status === 401) {
+                throw new Error('Sesi login tidak aktif. Silakan login kembali.');
+            }
+
+            if (response.status === 419) {
+                throw new Error('Sesi atau token keamanan telah kedaluwarsa. Muat ulang halaman dan coba kembali.');
+            }
+
+            throw new Error(
+                result.message || 'Terjadi kesalahan saat menyimpan data lahan.'
+            );
+
+        } catch (error) {
+            showStep(currentStep === 'review' ? 2 : currentStep);
+
+            showErrors([
+                error.message || 'Tidak dapat terhubung ke server. Silakan coba kembali.'
+            ]);
+
+        } finally {
+            isSubmitting = false;
+            confirmButton.disabled = false;
+            confirmButton.innerHTML = originalButtonText;
+        }
+    }
+
+    // Confirm button now performs the actual submission.
+    confirmButton.addEventListener('click', submitFarmForm);
+
+    // Prevent accidental normal form submission.
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        submitFarmForm();
     });
 
     // Initialize date picker restrictions and wizard.
