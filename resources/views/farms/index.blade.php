@@ -1,9 +1,26 @@
-
 @extends('layouts.app')
 
 @section('title', 'My Farms | Nurtura')
 
 @section('content')
+
+@php
+    use Carbon\Carbon;
+
+    $formatArea = function ($farm) {
+        $area = (float) $farm->land_area;
+
+        if ($farm->land_area_unit === 'm2') {
+            return number_format($area, 0, ',', '.') . ' m²';
+        }
+
+        return number_format($area, 2, ',', '.') . ' Ha';
+    };
+
+    $formatRupiah = function ($amount) {
+        return 'Rp ' . number_format((float) $amount, 0, ',', '.');
+    };
+@endphp
 
 <div class="page-header">
     <div>
@@ -18,62 +35,15 @@
     </a>
 </div>
 
-
-@php
-    $farms = [
-        [
-            'id' => 1,
-            'name' => 'Lahan A - Sukamaju',
-            'location' => 'Banyumas, Jawa Tengah',
-            'area' => '1.5 Ha',
-            'soil' => 'Lempung',
-            'status' => 'Aktif',
-            'crop' => 'Padi',
-            'variety' => 'Ciherang',
-            'period' => '15 Nov 2026 - 20 Mar 2027',
-            'progress' => 65,
-            'expense' => 'Rp 2.850.000',
-            'yield' => '4,5 Ton',
-        ],
-        [
-            'id' => 2,
-            'name' => 'Lahan B - Cikembar',
-            'location' => 'Banyumas, Jawa Tengah',
-            'area' => '0.8 Ha',
-            'soil' => 'Andosol',
-            'status' => 'Aktif',
-            'crop' => 'Cabai',
-            'variety' => 'Rawit Merah',
-            'period' => '20 Okt 2026 - 15 Feb 2027',
-            'progress' => 40,
-            'expense' => 'Rp 1.750.000',
-            'yield' => '2,0 Ton',
-        ],
-        [
-            'id' => 3,
-            'name' => 'Lahan C - Babakan Pari',
-            'location' => 'Banyumas, Jawa Tengah',
-            'area' => '2.0 Ha',
-            'soil' => 'Aluvial',
-            'status' => 'Tidak Aktif',
-            'crop' => 'Padi',
-            'variety' => 'IR 64',
-            'period' => 'Belum ada siklus aktif',
-            'progress' => 0,
-            'expense' => 'Rp 0',
-            'yield' => 'Belum tersedia',
-        ],
-    ];
-@endphp
-
-
 {{-- Summary --}}
 <div class="row g-3 mb-4">
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="nurtura-card summary-card">
             <div class="summary-label">Total Luas Lahan</div>
-            <div class="summary-value">4.3 Ha</div>
+            <div class="summary-value">
+                {{ number_format($stats['total_area_ha'], 2, ',', '.') }} Ha
+            </div>
             <div class="summary-note">Seluruh lahan terdaftar</div>
         </div>
     </div>
@@ -81,7 +51,7 @@
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="nurtura-card summary-card">
             <div class="summary-label">Total Lahan</div>
-            <div class="summary-value">3</div>
+            <div class="summary-value">{{ $stats['total_farms'] }}</div>
             <div class="summary-note">Lahan terdaftar</div>
         </div>
     </div>
@@ -89,7 +59,7 @@
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="nurtura-card summary-card">
             <div class="summary-label">Siklus Tanam Aktif</div>
-            <div class="summary-value">3</div>
+            <div class="summary-value">{{ $stats['active_cycles'] }}</div>
             <div class="summary-note">Sedang berlangsung</div>
         </div>
     </div>
@@ -97,7 +67,7 @@
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="nurtura-card summary-card">
             <div class="summary-label">Lahan Siap Tanam</div>
-            <div class="summary-value">1</div>
+            <div class="summary-value">{{ $stats['farms_without_active_cycle'] }}</div>
             <div class="summary-note">Belum memiliki siklus aktif</div>
         </div>
     </div>
@@ -106,7 +76,6 @@
 
 {{-- Search and Filters --}}
 <div class="nurtura-card mb-4">
-
     <div class="row g-2 align-items-center">
 
         <div class="col-12 col-lg">
@@ -128,59 +97,85 @@
         <div class="col-6 col-lg-auto">
             <select class="form-select form-select-sm">
                 <option value="">Semua Tanaman</option>
-                <option>Padi</option>
-                <option>Cabai</option>
+                @foreach ($farms->flatMap->plantingCycles->pluck('crop_name')->unique() as $crop)
+                    <option>{{ $crop }}</option>
+                @endforeach
             </select>
         </div>
 
     </div>
-
 </div>
 
-
 {{-- Farm Cards --}}
-
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h5 class="fw-bold mb-1">Daftar Lahan</h5>
         <p class="summary-note mb-0">
-            Menampilkan {{ count($farms) }} lahan terdaftar.
+            Menampilkan {{ $farms->count() }} lahan terdaftar.
         </p>
     </div>
 </div>
 
 <div class="row g-3">
 
-    @foreach ($farms as $farm)
+    @forelse ($farms as $farm)
+
+        @php
+            $cycle = $farm->plantingCycles
+                ->where('status', 'active')
+                ->sortByDesc('planting_date')
+                ->first()
+                ?? $farm->plantingCycles->sortByDesc('planting_date')->first();
+
+            $cycleExpense = $cycle?->expenses_sum_amount ?? 0;
+
+            $statusLabels = [
+                'active' => 'Aktif',
+                'planned' => 'Direncanakan',
+                'completed' => 'Selesai',
+            ];
+
+            $statusLabel = $cycle
+                ? ($statusLabels[$cycle->status] ?? ucfirst($cycle->status))
+                : 'Belum Ada Siklus';
+        @endphp
 
         <div class="col-12 col-lg-4">
-
             <div class="nurtura-card farm-card h-100">
-
 
                 {{-- Farm Heading --}}
                 <div class="farm-card-top">
 
-                    <span class="status-pill {{ $farm['status'] === 'Aktif' ? 'status-active' : 'status-inactive' }}">
-                        {{ $farm['status'] }}
+                    <span class="status-pill {{ $cycle?->status === 'active' ? 'status-active' : 'status-inactive' }}">
+                        {{ $statusLabel }}
                     </span>
 
                     <div>
-                        <h5 class="farm-name">{{ $farm['name'] }}</h5>
-                        <p class="farm-location">{{ $farm['location'] }}</p>
+                        <h5 class="farm-name">{{ $farm->name }}</h5>
+                        <p class="farm-location">{{ $farm->location }}</p>
                     </div>
 
                 </div>
 
-
                 {{-- Farm Image and Land Details --}}
                 <div class="farm-image">
 
+                    @if ($farm->photo_path)
+                        <img
+                            src="{{ asset('storage/' . $farm->photo_path) }}"
+                            alt="Foto {{ $farm->name }}"
+                            class="farm-card-photo"
+                        >
+                    @else
+                        <div class="farm-image-placeholder">
+                            <i class="bi bi-image"></i>
+                            <span>Foto Lahan</span>
+                        </div>
+                    @endif
+
                     <div class="farm-land-details">
-
-                        <span>{{ $farm['area'] }}</span>
-                        <span>{{ $farm['soil'] }}</span>
-
+                        <span>{{ $formatArea($farm) }}</span>
+                        <span>{{ $farm->soil_type }}</span>
                     </div>
 
                 </div>
@@ -188,23 +183,29 @@
                 {{-- Crop Information --}}
                 <div class="farm-crop-info">
 
-                    <strong>{{ $farm['crop'] }}</strong>
+                    @if ($cycle)
+                        <strong>{{ $cycle->crop_name }}</strong>
 
-                    <span class="farm-variety-pill">
-                        {{ $farm['variety'] }}
-                    </span>
+                        @if ($cycle->crop_variety)
+                            <span class="farm-variety-pill">
+                                {{ $cycle->crop_variety }}
+                            </span>
+                        @endif
+                    @else
+                        <strong>Belum ada tanaman</strong>
+                    @endif
 
                 </div>
 
-                {{-- Planting Period Progress --}}
+                {{-- Planting Period --}}
                 <div class="farm-period-card">
 
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <strong>Periode Tanam</strong>
 
-                        @if ($farm['progress'] > 0)
+                        @if ($cycle)
                             <span class="period-percentage">
-                                {{ $farm['progress'] }}%
+                                {{ $statusLabel }}
                             </span>
                         @else
                             <span class="period-empty">Belum dimulai</span>
@@ -212,15 +213,21 @@
                     </div>
 
                     <div class="period-date">
-                        {{ $farm['period'] }}
+                        @if ($cycle)
+                            {{ $cycle->planting_date?->format('d M Y') ?? '-' }}
+                            -
+                            {{ $cycle->planting_end_date?->format('d M Y') ?? 'Belum ditentukan' }}
+                        @else
+                            Belum ada siklus tanam
+                        @endif
                     </div>
 
                     <div class="progress period-progress">
                         <div
                             class="progress-bar bg-success"
                             role="progressbar"
-                            style="width: {{ $farm['progress'] }}%"
-                            aria-valuenow="{{ $farm['progress'] }}"
+                            style="width: {{ $cycle?->status === 'active' ? '100' : '0' }}%"
+                            aria-valuenow="{{ $cycle?->status === 'active' ? '100' : '0' }}"
                             aria-valuemin="0"
                             aria-valuemax="100">
                         </div>
@@ -233,34 +240,44 @@
 
                     <div class="farm-metric">
                         <span>Biaya Terpakai</span>
-                        <strong>{{ $farm['expense'] }}</strong>
+                        <strong>{{ $formatRupiah($cycleExpense) }}</strong>
                     </div>
 
                     <div class="farm-metric">
                         <span>Estimasi Hasil</span>
-                        <strong>{{ $farm['yield'] }}</strong>
+                        <strong>Belum tersedia</strong>
                     </div>
 
                 </div>
 
                 {{-- Action --}}
                 <div class="farm-card-actions">
-
                     <a
-                        href="{{ route('farms.show', $farm['id']) }}"
+                        href="{{ route('farms.show', $farm->id) }}"
                         class="btn btn-nurtura w-100">
                         Lihat Lahan
                     </a>
-
                 </div>
 
             </div>
-
         </div>
 
-    @endforeach
+    @empty
+
+        <div class="col-12">
+            <div class="nurtura-card text-center py-5">
+                <h5 class="fw-bold">Belum Ada Lahan</h5>
+                <p class="summary-note">
+                    Tambahkan lahan pertanian pertama Anda untuk mulai menggunakan Nurtura.
+                </p>
+                <a href="{{ route('farms.create') }}" class="btn btn-nurtura">
+                    + Tambah Lahan Baru
+                </a>
+            </div>
+        </div>
+
+    @endforelse
 
 </div>
-
 
 @endsection
